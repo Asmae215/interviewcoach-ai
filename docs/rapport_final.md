@@ -145,6 +145,9 @@ mesuré de 22,6 s à 7,9 s.
 ## 9. Organisation et outils
 
 - **Lina** : premier recruteur IA et banque de questions (`backend/ai/`), réutilisés dans l'entretien.
+  Elle a aussi écrit une version alternative de l'évaluation et du rapport d'avis (`backend/ai/evaluator.py`,
+  `feedback.py`) sur sa branche `feature/recruiter-ai`. La V1 utilise l'évaluateur de `services/evaluator.py`,
+  validé aux étapes 7 et 9 ; les deux approches pourront être comparées dans une prochaine version.
 - **Asmae Sadik** : intégration, base de données, CV et analyse, entretien, évaluation, tableau de bord,
   tests et déploiement.
 - Le développement a été mené étape par étape (11 étapes, suivies dans [`PROGRESS.md`](../PROGRESS.md)), avec
