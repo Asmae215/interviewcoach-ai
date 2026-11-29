@@ -142,7 +142,7 @@ mesuré de 22,6 s à 7,9 s.
 - Limiter le nombre de requêtes par utilisateur pour protéger le quota gratuit.
 - Élargir la banque de questions à d'autres métiers.
 
-## 9. Organisation et outils
+## 9. Organisation
 
 - **Lina** : premier recruteur IA et banque de questions (`backend/ai/`), réutilisés dans l'entretien.
   Elle a aussi écrit une version alternative de l'évaluation et du rapport d'avis (`backend/ai/evaluator.py`,
@@ -150,8 +150,7 @@ mesuré de 22,6 s à 7,9 s.
   validé aux étapes 7 et 9 ; les deux approches pourront être comparées dans une prochaine version.
 - **Asmae Sadik** : intégration, base de données, CV et analyse, entretien, évaluation, tableau de bord,
   tests et déploiement.
-- Le développement a été mené étape par étape (11 étapes, suivies dans [`PROGRESS.md`](../PROGRESS.md)), avec
-  l'aide d'un assistant de programmation IA (Claude Code).
+- Le développement a été mené étape par étape (11 étapes, suivies dans [`PROGRESS.md`](../PROGRESS.md)).
 
 ## 10. Conclusion
 
