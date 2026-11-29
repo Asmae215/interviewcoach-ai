@@ -1,0 +1,15 @@
+# Thème « sombre et élégant » : fond anthracite, accents dorés (actions) et turquoise (progression)
+[theme]
+base = "dark"
+primaryColor = "#D4A853"
+backgroundColor = "#0F1117"
+secondaryBackgroundColor = "#1A1D24"
+textColor = "#E9E6DF"
+font = "sans serif"
+
+[server]
+# Même limite que l'API : la zone de dépôt affiche « 5MB per file »
+maxUploadSize = 5
+
+[browser]
+gatherUsageStats = false

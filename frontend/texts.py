@@ -3,6 +3,13 @@
 TEXTS = {
     "fr": {
         "title": "InterviewCoach AI",
+        "tagline": "Entraîne-toi avec un recruteur IA qui lit ton CV, te questionne et t'aide à progresser.",
+        "features": [
+            ("📄", "Ton CV analysé", "Compétences, expériences et points à renforcer pour le poste visé."),
+            ("🎙️", "Un vrai entretien", "Une question à la fois, adaptée à ton CV, avec des relances."),
+            ("📈", "Un avis détaillé", "Notes justifiées, conseils concrets et suivi de ta progression."),
+        ],
+        "steps": ["Profil", "CV", "Analyse", "Entretien", "Avis"],
         "api_down": "Le serveur ne répond pas. Lance d'abord le backend (uvicorn).",
         "session_expired": "Ta session a expiré, reconnecte-toi.",
         # Connexion
@@ -98,6 +105,13 @@ TEXTS = {
     },
     "en": {
         "title": "InterviewCoach AI",
+        "tagline": "Practise with an AI recruiter that reads your CV, interviews you and helps you improve.",
+        "features": [
+            ("📄", "Your CV analysed", "Skills, experience and areas to strengthen for the target job."),
+            ("🎙️", "A real interview", "One question at a time, tailored to your CV, with follow-ups."),
+            ("📈", "Detailed feedback", "Justified scores, concrete tips and progress tracking."),
+        ],
+        "steps": ["Profile", "CV", "Analysis", "Interview", "Feedback"],
         "api_down": "The server is not responding. Start the backend (uvicorn) first.",
         "session_expired": "Your session has expired, please log in again.",
         "login_tab": "Log in",
@@ -200,5 +214,6 @@ DIFFICULTIES = {
     "en": {"debutant": "Beginner", "intermediaire": "Intermediate", "avance": "Advanced"},
 }
 
-# Couleurs des 4 critères, dans un ordre fixe (palette vérifiée pour le daltonisme)
-CRITERIA_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600"]
+# Couleurs des 4 critères, dans un ordre fixe : version pour fond sombre, vérifiée pour le
+# daltonisme et un contraste d'au moins 3:1 sur le fond des cartes (#161920)
+CRITERIA_COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05"]

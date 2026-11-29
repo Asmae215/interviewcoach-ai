@@ -12,10 +12,18 @@ import pandas as pd
 import requests
 import streamlit as st
 
+import style
 from errors import format_validation_errors
 from texts import CRITERIA_COLORS, DIFFICULTIES, INTERVIEW_TYPES, LEVELS, TEXTS
 
 API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
+
+# Doit être la toute première commande Streamlit de la page
+st.set_page_config(page_title="InterviewCoach AI", page_icon="🎯", layout="centered")
+
+# Avatars du chat
+RECRUITER_AVATAR = "🧑‍💼"
+CANDIDATE_AVATAR = "🙂"
 
 
 # --- Déploiement sur Streamlit Community Cloud (étape 10) ---
@@ -135,30 +143,42 @@ def show_report(report: dict, t: dict) -> None:
     columns[0].metric(t["average"], f"{report['average']}/5")
     for column, (key, label) in zip(columns[1:], t["criteria"].items()):
         column.metric(label, f"{report['scores'][key]['score']}/5")
-    for key, label in t["criteria"].items():
-        st.markdown(f"**{label}** : {report['scores'][key]['justification']}")
 
-    st.subheader(t["strengths"])
-    for item in report["strengths"]:
-        st.markdown(f"- {item}")
-    st.subheader(t["improvements"])
-    for item in report["improvements"]:
-        st.markdown(f"- {item}")
+    with st.container(border=True):
+        for key, label in t["criteria"].items():
+            item = report["scores"][key]
+            style.criterion_line(label, item["score"], item["justification"])
+
+    left, right = st.columns(2)
+    with left, st.container(border=True):
+        st.markdown(f"**✨ {t['strengths']}**")
+        for item in report["strengths"]:
+            st.markdown(f"- {item}")
+    with right, st.container(border=True):
+        st.markdown(f"**🎯 {t['improvements']}**")
+        for item in report["improvements"]:
+            st.markdown(f"- {item}")
 
     weakest = report["weakest_answer"]
-    st.subheader(t["weakest"])
-    st.markdown(f"**{t['question']}** : {weakest['question']}")
-    st.markdown(f"**{t['answer']}** : {weakest['answer']}")
-    st.markdown(f"**{t['why']}** : {weakest['why']}")
-    st.info(f"**{t['improved']}** : {weakest['improved_answer']}")
+    with st.container(border=True):
+        st.markdown(f"**🔁 {t['weakest']}**")
+        st.markdown(f"**{t['question']}** : {weakest['question']}")
+        st.markdown(f"**{t['answer']}** : {weakest['answer']}")
+        st.markdown(f"**{t['why']}** : {weakest['why']}")
+        st.info(f"**{t['improved']}** : {weakest['improved_answer']}")
 
-    st.subheader(t["overall"])
-    st.write(report["overall_feedback"])
+    with st.container(border=True):
+        st.markdown(f"**💬 {t['overall']}**")
+        st.write(report["overall_feedback"])
 
 
 def show_messages(messages: list[dict]) -> None:
     for message in messages:
-        with st.chat_message("assistant" if message["role"] == "recruiter" else "user"):
+        if message["role"] == "recruiter":
+            bubble = st.chat_message("assistant", avatar=RECRUITER_AVATAR)
+        else:
+            bubble = st.chat_message("user", avatar=CANDIDATE_AVATAR)
+        with bubble:
             st.write(message["content"])
 
 
@@ -179,6 +199,7 @@ def start_session(data: dict, t: dict) -> None:
 def page_login(t: dict, language: str) -> None:
     if st.session_state.pop("expired", False):
         st.warning(t["session_expired"])
+    style.features(t["features"])
     login_tab, register_tab = st.tabs([t["login_tab"], t["register_tab"]])
 
     with login_tab:
@@ -216,52 +237,56 @@ def page_login(t: dict, language: str) -> None:
 
 def section_cv(t: dict) -> None:
     candidate = st.session_state.candidate
-    st.header(t["cv"])
-    uploaded = st.file_uploader("PDF", type=["pdf"], label_visibility="collapsed")
-    if uploaded is not None and st.button(t["send"]):
-        files = {"file": (uploaded.name, uploaded.getvalue(), "application/pdf")}
-        response = call_api("POST", f"/candidates/{candidate['id']}/cv", t, files=files)
-        if response is not None and response.status_code == 201:
-            st.session_state.cv = response.json()
-        elif response is not None:
-            show_error(response)
+    with st.container(border=True):
+        st.subheader(t["cv"])
+        uploaded = st.file_uploader("PDF", type=["pdf"], label_visibility="collapsed")
+        if uploaded is not None and st.button(t["send"]):
+            files = {"file": (uploaded.name, uploaded.getvalue(), "application/pdf")}
+            response = call_api("POST", f"/candidates/{candidate['id']}/cv", t, files=files)
+            if response is not None and response.status_code == 201:
+                st.session_state.cv = response.json()
+                st.rerun()  # met à jour le parcours en étapes
+            elif response is not None:
+                show_error(response)
 
     if "cv" not in st.session_state:
         return
 
-    st.header(t["check"])
-    cv = st.session_state.cv
-    text = st.text_area("CV", cv["extracted_text"], height=400, label_visibility="collapsed")
-    if st.button(t["save"]):
-        response = call_api("PUT", f"/cvs/{cv['id']}/text", t, json={"text": text})
-        if response is not None and response.status_code == 200:
-            st.session_state.cv = response.json()
-            st.success(t["saved"])
-        elif response is not None:
-            show_error(response)
+    with st.container(border=True):
+        st.subheader(t["check"])
+        cv = st.session_state.cv
+        text = st.text_area("CV", cv["extracted_text"], height=320, label_visibility="collapsed")
+        if st.button(t["save"]):
+            response = call_api("PUT", f"/cvs/{cv['id']}/text", t, json={"text": text})
+            if response is not None and response.status_code == 200:
+                st.session_state.cv = response.json()
+                st.success(t["saved"])
+            elif response is not None:
+                show_error(response)
 
     # Consentement puis analyse du CV par le LLM
-    st.header(t["analysis"])
-    cv = st.session_state.cv
-    st.info(t["consent_info"])
-    consent = st.checkbox(t["consent"])
-    if st.button(t["analyze"], disabled=not consent):
-        with st.spinner(t["analyzing"]):
-            response = call_api(
-                "POST", f"/cvs/{cv['id']}/analyze", t, json={"consent": consent}, timeout=120
-            )
-        if response is not None and response.status_code == 200:
-            st.session_state.cv = response.json()
-            cv = st.session_state.cv
-        elif response is not None:
-            show_error(response)
-    if cv.get("analysis"):
-        show_analysis(cv["analysis"], t)
+    with st.container(border=True):
+        st.subheader(t["analysis"])
+        cv = st.session_state.cv
+        st.info(t["consent_info"])
+        consent = st.checkbox(t["consent"])
+        if st.button(t["analyze"], disabled=not consent):
+            with st.spinner(t["analyzing"]):
+                response = call_api(
+                    "POST", f"/cvs/{cv['id']}/analyze", t, json={"consent": consent}, timeout=120
+                )
+            if response is not None and response.status_code == 200:
+                st.session_state.cv = response.json()
+                st.rerun()  # met à jour le parcours en étapes
+            elif response is not None:
+                show_error(response)
+        if cv.get("analysis"):
+            show_analysis(cv["analysis"], t)
 
 
 def section_report(interview: dict, t: dict) -> None:
     """Avis du recruteur : demandé automatiquement une fois, puis bouton « Réessayer »."""
-    st.header(t["report"])
+    st.subheader(t["report"])
     report = st.session_state.get("report")
     if report is not None:
         show_report(report, t)
@@ -284,17 +309,20 @@ def section_interview(t: dict, language: str) -> None:
     """Entretien : une question à la fois (le backend refuse aussi sans CV analysé)."""
     if not st.session_state.get("cv", {}).get("analysis"):
         return
-    st.header(t["interview"])
+    st.subheader(t["interview"])
 
     if "interview" not in st.session_state:
-        interview_type = st.selectbox(
-            t["type"], list(INTERVIEW_TYPES[language]), format_func=INTERVIEW_TYPES[language].get
-        )
-        difficulty = st.selectbox(
-            t["difficulty"], list(DIFFICULTIES[language]), index=1,
-            format_func=DIFFICULTIES[language].get,
-        )
-        if st.button(t["start"]):
+        with st.container(border=True):
+            left, right = st.columns(2)
+            interview_type = left.selectbox(
+                t["type"], list(INTERVIEW_TYPES[language]), format_func=INTERVIEW_TYPES[language].get
+            )
+            difficulty = right.selectbox(
+                t["difficulty"], list(DIFFICULTIES[language]), index=1,
+                format_func=DIFFICULTIES[language].get,
+            )
+            start = st.button(t["start"], type="primary")
+        if start:
             with st.spinner(t["starting"]):
                 response = call_api(
                     "POST", f"/candidates/{st.session_state.candidate['id']}/interviews", t,
@@ -341,11 +369,22 @@ def section_interview(t: dict, language: str) -> None:
 
 def page_practice(t: dict, language: str) -> None:
     candidate = st.session_state.candidate
-    st.header(t["profile"])
-    st.success(
-        f"{candidate['name']} — {candidate['target_job']} — "
-        f"{LEVELS[language].get(candidate['level'], candidate['level'])}"
-    )
+    cv = st.session_state.get("cv", {})
+    interview = st.session_state.get("interview", {})
+    style.stepper(t["steps"], [
+        True,                                  # profil créé à l'inscription
+        bool(cv),                              # CV déposé
+        bool(cv.get("analysis")),              # CV analysé
+        interview.get("status") == "terminee",  # entretien terminé
+        "report" in st.session_state,          # avis reçu
+    ])
+
+    with st.container(border=True):
+        st.subheader(t["profile"])
+        st.markdown(
+            f"**{candidate['name']}** — {candidate['target_job']} — "
+            f"{LEVELS[language].get(candidate['level'], candidate['level'])}"
+        )
     section_cv(t)
     section_interview(t, language)
 
@@ -487,9 +526,12 @@ def page_dashboard(t: dict, language: str) -> None:
 if "pending_language" in st.session_state:  # langue du profil, après connexion
     st.session_state.language = st.session_state.pop("pending_language")
 st.session_state.setdefault("language", "fr")
-language = st.sidebar.radio("Langue / Language", ["fr", "en"], format_func=str.upper, key="language")
+style.inject_css()
+language = st.sidebar.radio(
+    "Langue / Language", ["fr", "en"], format_func=str.upper, key="language", horizontal=True
+)
 t = TEXTS[language]
-st.title(t["title"])
+style.hero(t["tagline"])
 
 if "token" not in st.session_state:
     page_login(t, language)
@@ -501,7 +543,7 @@ else:
         if response is not None and response.status_code == 200:
             st.session_state.candidate = response.json()
 
-    st.sidebar.caption(t["logged_as"].format(name=st.session_state.candidate["name"]))
+    style.sidebar_brand(st.session_state.candidate["name"], t["logged_as"])
     page = st.sidebar.radio(
         t["nav"], ["practice", "dashboard"],
         format_func=lambda key: t["nav_practice"] if key == "practice" else t["nav_dashboard"],
