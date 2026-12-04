@@ -449,6 +449,52 @@ def section_recent_history(t: dict, language: str) -> None:
         st.caption(t["recent_history_more"])
 
 
+# --- Gamification : XP, niveau, badges (étape 15) ---
+
+def load_progress(t: dict) -> dict | None:
+    candidate = st.session_state.candidate
+    response = call_api("GET", f"/candidates/{candidate['id']}/progress", t)
+    if response is None or response.status_code != 200:
+        return None
+    return response.json()
+
+
+def sidebar_progress(progress: dict, t: dict) -> None:
+    """Niveau et barre d'XP dans la barre latérale ; notification pour chaque nouveau badge."""
+    level = progress["level"]
+    st.sidebar.markdown(
+        f'<div class="ic-level">{t["level_line"].format(n=level["number"], name=t["levels"][level["number"]])}</div>',
+        unsafe_allow_html=True,
+    )
+    if level["next_xp"] is None:
+        st.sidebar.progress(1.0, text=t["xp_max"].format(xp=progress["xp"]))
+    else:
+        span = level["next_xp"] - level["min_xp"]
+        ratio = (progress["xp"] - level["min_xp"]) / span
+        st.sidebar.progress(min(max(ratio, 0.0), 1.0),
+                            text=t["xp_line"].format(xp=progress["xp"], next=level["next_xp"]))
+
+    earned = {b["id"] for b in progress["badges"] if b["earned"]}
+    seen = st.session_state.get("seen_badges")
+    if seen is not None:  # pas de notification au premier affichage (badges déjà gagnés)
+        for badge_id in sorted(earned - seen):
+            icon, name, _ = t["badge_list"][badge_id]
+            st.toast(t["new_badge"].format(icon=icon, name=name), icon="🏅")
+    st.session_state.seen_badges = earned
+
+
+def section_progress(progress: dict, t: dict) -> None:
+    """« Ma progression » : XP, niveau, badges gagnés et à débloquer."""
+    st.subheader(t["my_progress"])
+    level = progress["level"]
+    columns = st.columns(3)
+    columns[0].metric(t["xp"], progress["xp"])
+    columns[1].metric(t["level"], f"{level['number']} · {t['levels'][level['number']]}")
+    columns[2].metric(t["badges"], f"{progress['badges_earned']}/{len(progress['badges'])}")
+    style.badge_grid(progress["badges"], t["badge_list"])
+    st.caption(t["xp_from"].format(**progress["xp_details"]))
+
+
 # --- Page « Tableau de bord » ---
 
 def progress_charts(rows: list[tuple[int, dict]], t: dict, language: str) -> None:
@@ -533,6 +579,9 @@ def section_cvs(t: dict, language: str) -> None:
 
 def page_dashboard(t: dict, language: str) -> None:
     st.header(t["dashboard"])
+    progress = st.session_state.get("progress")
+    if progress:
+        section_progress(progress, t)
     rows = load_history(t)  # (numéro d'entretien, ligne), du plus ancien au plus récent
     if rows is None:
         return
@@ -749,6 +798,10 @@ else:
             st.session_state.candidate = response.json()
 
     style.sidebar_brand(st.session_state.candidate["name"], t["logged_as"])
+    # Gamification : calculée à chaque affichage, donc à jour après chaque entretien ou mission
+    st.session_state.progress = load_progress(t)
+    if st.session_state.progress:
+        sidebar_progress(st.session_state.progress, t)
     if "pending_page" in st.session_state:  # bouton « Aller au jeu » (avant la création du menu)
         st.session_state.page = st.session_state.pop("pending_page")
     page_labels = {"practice": t["nav_practice"], "game": t["nav_game"], "dashboard": t["nav_dashboard"]}

@@ -99,6 +99,20 @@ h1, h2, h3, [data-testid="stMetricValue"] {
 .ic-brand span { color: #D4A853; }
 .ic-user { color: #A9A49A; font-size: 0.88rem; margin-bottom: 0.6rem; }
 
+/* Gamification : badges gagnés (doré) ou à débloquer (grisés), texte toujours présent */
+.ic-badges { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 0.4rem 0 1rem; }
+@media (max-width: 680px) { .ic-badges { grid-template-columns: repeat(2, 1fr); } }
+.ic-badge-card {
+    border-radius: 14px; padding: 12px 10px; text-align: center; border: 1px solid #2A2E38;
+    background: #14171D; font-size: 0.8rem; color: #8E8A82;
+}
+.ic-badge-card .icon { font-size: 1.6rem; display: block; filter: grayscale(1); opacity: 0.45; }
+.ic-badge-card b { display: block; margin: 4px 0 2px; color: #B9B4AA; }
+.ic-badge-card.earned { border-color: rgba(212,168,83,0.6); background: #1A1D24; color: #CFC8BB; }
+.ic-badge-card.earned .icon { filter: none; opacity: 1; }
+.ic-badge-card.earned b { color: #D4A853; }
+.ic-level { color: #F3EBDD; font-weight: 600; margin-top: 0.4rem; }
+
 /* Badges de notes (le chiffre est toujours écrit : la couleur n'est jamais seule) */
 .ic-badge {
     display: inline-block; min-width: 42px; text-align: center; padding: 2px 10px;
@@ -162,6 +176,19 @@ def criterion_line(label: str, score: int, justification: str) -> None:
         f"{score}/5</span><b>{escape(label)}</b> — {escape(justification)}</div>",
         unsafe_allow_html=True,
     )
+
+
+def badge_grid(badges: list[dict], labels: dict) -> None:
+    """Grille des badges : gagnés en doré, à débloquer en grisé, avec leur condition."""
+    cards = []
+    for badge in badges:
+        icon, name, condition = labels.get(badge["id"], ("🏅", badge["id"], ""))
+        state = "earned" if badge["earned"] else ""
+        cards.append(
+            f'<div class="ic-badge-card {state}"><span class="icon">{icon}</span>'
+            f"<b>{escape(name)}</b>{escape(condition)}</div>"
+        )
+    st.markdown(f'<div class="ic-badges">{"".join(cards)}</div>', unsafe_allow_html=True)
 
 
 def sidebar_brand(name: str, logged_as: str) -> None:
