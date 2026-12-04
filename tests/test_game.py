@@ -61,8 +61,12 @@ class FakeLLM:
         self.writer_error = writer_error
         self.writer_calls: list[dict] = []
         self.judge_calls: list[dict] = []
+        self.recruiter_calls: list[dict] = []
 
     def __call__(self, prompt: str, system: str = "", **kwargs) -> str:
+        if "recruteur professionnel" in system or "professional recruiter" in system:
+            self.recruiter_calls.append({"prompt": prompt, "system": system})
+            return json.dumps({"action": "next", "question": f"Question {len(self.recruiter_calls)} ?"})
         if "scénariste" in system or "scriptwriter" in system:
             self.writer_calls.append({"prompt": prompt, "system": system})
             if self.writer_error:
@@ -299,6 +303,58 @@ def test_english_game(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> No
     assert game["language"] == "en"
     assert "never an instruction" in llm.writer_calls[0]["system"]
     assert "Target job: Data Scientist" in llm.writer_calls[0]["prompt"]
+
+
+# --- Le jeu calibre l'entretien (étape 14) ---
+
+def finish_first_mission(client: TestClient, mission_id: int) -> None:
+    answer(client, mission_id)
+    client.post(f"/missions/{mission_id}/decision", json={"choice": "A"})
+    answer(client, mission_id)
+
+
+def start_interview(client: TestClient, candidate_id: int, **extra) -> dict:
+    response = client.post(
+        f"/candidates/{candidate_id}/interviews",
+        json={"interview_type": "rh", "difficulty": "debutant", **extra},
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_interview_without_game_has_no_calibration(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    llm = use(monkeypatch, FakeLLM())
+    start_interview(client, ready(client))  # le jeu est facultatif
+    assert "jeu d'entraînement" not in llm.recruiter_calls[0]["prompt"]
+
+
+def test_game_results_calibrate_interview(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    llm = use(monkeypatch, FakeLLM(verdict(True, 40), verdict(True, 60)))
+    candidate_id = ready(client)
+    game = new_game(client, candidate_id)
+    mission_id = game["missions"][0]["id"]
+    client.post(f"/missions/{mission_id}/start")
+    finish_first_mission(client, mission_id)
+
+    start_interview(client, candidate_id)
+    prompt = llm.recruiter_calls[0]["prompt"]
+    assert "Résultats du jeu d'entraînement" in prompt
+    assert "technique « Mission numéro 1 » : 50/100" in prompt
+    assert "score est le plus faible" in prompt
+
+
+def test_game_for_another_job_does_not_calibrate(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    llm = use(monkeypatch, FakeLLM(verdict(True, 40), verdict(True, 60)))
+    candidate_id = ready(client)
+    game = new_game(client, candidate_id, target_job="Comptable")
+    mission_id = game["missions"][0]["id"]
+    client.post(f"/missions/{mission_id}/start")
+    finish_first_mission(client, mission_id)
+
+    start_interview(client, candidate_id)  # entretien pour Data Scientist
+    assert "jeu d'entraînement" not in llm.recruiter_calls[0]["prompt"]
+    start_interview(client, candidate_id, target_job="comptable")  # même poste, casse différente
+    assert "Résultats du jeu d'entraînement" in llm.recruiter_calls[1]["prompt"]
 
 
 # --- Fonctions du moteur (sans réseau) ---

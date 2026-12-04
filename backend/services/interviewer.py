@@ -90,8 +90,37 @@ def detect_domain(target_job: str) -> str | None:
     return None
 
 
+GAME_KIND_LABELS = {
+    "fr": {"technique": "technique", "relationnel": "relationnelle", "crise": "de crise"},
+    "en": {"technique": "technical", "relationnel": "people", "crise": "crisis"},
+}
+
+
+def calibration_text(game_results: list[dict], language: str) -> str:
+    """Résultats du jeu (F3) transmis au recruteur pour calibrer l'entretien (étape 14)."""
+    if not game_results:
+        return ""
+    labels = GAME_KIND_LABELS.get(language, GAME_KIND_LABELS["fr"])
+    parts = [
+        f"{labels.get(r['kind'], r['kind'])} « {strip_data_tags(r.get('title') or '')} » : {r['best_score']}/100"
+        for r in game_results
+    ]
+    if language == "en":
+        return (
+            "Training game results for this job (score out of 100): " + " ; ".join(parts) + ".\n"
+            "Calibration: devote at least one question to the theme with the lowest score, "
+            "without presenting it to the candidate as a mark.\n"
+        )
+    return (
+        "Résultats du jeu d'entraînement pour ce poste (score sur 100) : " + " ; ".join(parts) + ".\n"
+        "Calibrage : consacre au moins une question au thème où le score est le plus faible, "
+        "sans le présenter au candidat comme une note.\n"
+    )
+
+
 def build_state(
-    interview_type: str, difficulty: str, target_job: str, level: str, analysis: dict
+    interview_type: str, difficulty: str, target_job: str, level: str, analysis: dict,
+    game_results: list[dict] | None = None,
 ) -> dict:
     """Prépare l'entretien : nombre de questions et questions de la banque à utiliser."""
     total = TOTAL_QUESTIONS[difficulty]
@@ -120,6 +149,7 @@ def build_state(
         "target_job": target_job,
         "level": level,
         "cv_analysis": analysis,  # copie : l'entretien reste cohérent si le CV change ensuite
+        "game_results": game_results or [],  # performances du jeu pour ce poste (calibrage)
     }
 
 
@@ -160,6 +190,7 @@ def build_user_message(
     analysis = strip_data_tags(json.dumps(state["cv_analysis"], ensure_ascii=False, indent=1))
     history = format_history(messages, language)
     level = LEVEL_LABELS[language].get(state["level"], state["level"])
+    calibration = calibration_text(state.get("game_results", []), language)
 
     if language == "en":
         if first:
@@ -180,7 +211,8 @@ def build_user_message(
             f"Target job: {state['target_job']}\nCandidate level: {level}\n"
             f"Interview type: {TYPE_LABELS['en'][interview_type]}\n"
             f"Difficulty: {DIFFICULTY_LABELS['en'][difficulty]}\n"
-            f"Question {number} of {state['total']}{' (last question)' if last else ''}\n\n"
+            f"Question {number} of {state['total']}{' (last question)' if last else ''}\n"
+            f"{calibration}\n"
             f"{task}\n{source}\n\n"
             f"<cv_analysis>\n{analysis}\n</cv_analysis>\n\n"
             f"<history>\n{history or 'No exchange yet.'}\n</history>"
@@ -204,7 +236,8 @@ def build_user_message(
         f"Poste visé : {state['target_job']}\nNiveau du candidat : {level}\n"
         f"Type d'entretien : {TYPE_LABELS['fr'][interview_type]}\n"
         f"Difficulté : {DIFFICULTY_LABELS['fr'][difficulty]}\n"
-        f"Question {number} sur {state['total']}{' (dernière question)' if last else ''}\n\n"
+        f"Question {number} sur {state['total']}{' (dernière question)' if last else ''}\n"
+        f"{calibration}\n"
         f"{task}\n{source}\n\n"
         f"<cv_analysis>\n{analysis}\n</cv_analysis>\n\n"
         f"<historique>\n{history or 'Aucun échange pour le moment.'}\n</historique>"

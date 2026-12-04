@@ -85,6 +85,21 @@ def analysis_for_job(analysis: dict, target_job: str) -> dict:
     return analysis
 
 
+def game_results_for_job(candidate: Candidate, target_job: str) -> list[dict]:
+    """Missions terminées de la dernière partie jouée pour ce poste (F3 calibre l'entretien).
+
+    Le jeu est recommandé, pas obligatoire : sans partie jouée, la liste est vide et
+    l'entretien s'appuie seulement sur le CV et les paramètres choisis.
+    """
+    wanted = target_job.strip().casefold()
+    games = [g for g in candidate.games if g.target_job.strip().casefold() == wanted]
+    for game in sorted(games, key=lambda g: g.id, reverse=True):
+        done = [m for m in game.missions if m.best_score is not None]
+        if done:
+            return [{"kind": m.kind, "title": m.title, "best_score": m.best_score} for m in done]
+    return []
+
+
 def to_out(interview: Interview) -> InterviewOut:
     state = json.loads(interview.state or "{}")
     return InterviewOut(
@@ -121,7 +136,7 @@ def start_interview(
     target_job = data.target_job or candidate.target_job
     state = interviewer.build_state(
         data.interview_type, data.difficulty, target_job, candidate.level,
-        analysis_for_job(analysis, target_job),
+        analysis_for_job(analysis, target_job), game_results_for_job(candidate, target_job),
     )
     # La première question est générée avant d'enregistrer : en cas d'erreur, rien n'est créé
     question, state = generate_question(state, [], data.interview_type, data.difficulty, language)
