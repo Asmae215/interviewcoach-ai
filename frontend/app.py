@@ -394,6 +394,13 @@ def page_practice(t: dict, language: str) -> None:
             f"{LEVELS[language].get(candidate['level'], candidate['level'])}"
         )
     section_cv(t)
+    # Le jeu est recommandé avant l'entretien, sans être obligatoire (cahier des charges, F3)
+    if cv.get("analysis") and "interview" not in st.session_state:
+        with st.container(border=True):
+            st.markdown(t["game_recommend"])
+            if st.button(t["go_game"], key="go_game"):
+                st.session_state.pending_page = "game"
+                st.rerun()
     section_interview(t, language)
     section_recent_history(t, language)
 
@@ -566,6 +573,159 @@ def page_dashboard(t: dict, language: str) -> None:
     section_cvs(t, language)
 
 
+# --- Page « Jeu » : Interview Escape Room (étapes 13 et 14) ---
+
+CHARACTER_AVATARS = ["🧑‍💼", "👩‍💻", "🧑‍🔧"]
+
+
+def open_mission(mission_id: int, action: str, t: dict) -> None:
+    """Lance, rejoue ou reprend une mission, puis l'affiche."""
+    if action == "resume":
+        response = call_api("GET", f"/missions/{mission_id}", t)
+    else:  # play ou replay : le scénariste écrit la mission au premier lancement
+        with st.spinner(t["writing"]):
+            response = call_api("POST", f"/missions/{mission_id}/start", t, timeout=180)
+    if response is not None and response.status_code == 200:
+        st.session_state.mission = response.json()
+        st.rerun()
+    elif response is not None:
+        show_error(response)
+
+
+def mission_action(mission_id: int, path: str, t: dict, spinner: str | None = None, **kwargs) -> None:
+    """Envoie une action (réponse, indice, décision) et met à jour la mission affichée."""
+    if spinner:
+        with st.spinner(spinner):
+            response = call_api("POST", f"/missions/{mission_id}/{path}", t, timeout=120, **kwargs)
+    else:
+        response = call_api("POST", f"/missions/{mission_id}/{path}", t, **kwargs)
+    if response is not None and response.status_code == 200:
+        st.session_state.mission = response.json()
+        st.rerun()
+    elif response is not None:
+        show_error(response)
+
+
+def show_mission_log(mission: dict, t: dict) -> None:
+    """Le récit de la mission, sous forme de dialogue avec les personnages."""
+    names = [c["name"] for c in mission.get("characters", [])]
+    for line in mission.get("log", []):
+        speaker = line["speaker"]
+        if speaker == "candidate":
+            bubble, label = st.chat_message("user", avatar=CANDIDATE_AVATAR), t["you"]
+        elif speaker == "narrator":
+            bubble, label = st.chat_message("assistant", avatar="📜"), t["narrator"]
+        else:
+            index = names.index(speaker) if speaker in names else 0
+            bubble = st.chat_message("assistant", avatar=CHARACTER_AVATARS[index % len(CHARACTER_AVATARS)])
+            label = speaker
+        with bubble:
+            st.markdown(f"**{label}**")
+            st.write(line["text"])
+
+
+def section_mission(t: dict) -> None:
+    """Une mission en cours : récit, énigme (réponse libre + indice) ou décision, puis dénouement."""
+    mission = st.session_state.mission
+    kind = t["mission_kinds"].get(mission["kind"], mission["kind"])
+    st.subheader(f"{kind} — {mission.get('title') or ''}")
+    if mission.get("characters"):
+        st.caption(t["characters"] + " : " + ", ".join(
+            f"{c['name']} ({c['role']})" for c in mission["characters"]
+        ))
+    show_mission_log(mission, t)
+
+    prompt = mission.get("prompt")
+    if mission["step"] in ("enigme_1", "enigme_2") and prompt:
+        with st.container(border=True):
+            st.caption(t["attempts"].format(n=mission["attempts_left"]))
+            with st.form(f"answer_{mission['id']}_{mission['step']}_{mission['attempts_left']}", clear_on_submit=True):
+                text = st.text_area(t["game_answer"], height=140)
+                sent = st.form_submit_button(t["send_answer"], type="primary")
+            if sent and text.strip():
+                mission_action(mission["id"], "answer", t, spinner=t["judging"], json={"answer": text.strip()})
+            if mission.get("hint_available") and st.button(t["hint"], key=f"hint_{mission['id']}"):
+                mission_action(mission["id"], "hint", t)
+
+    elif mission["step"] == "decision" and prompt:
+        with st.container(border=True):
+            st.markdown(f"**{t['choose']}**")
+            columns = st.columns(2)
+            for column, option in zip(columns, prompt["options"]):
+                if column.button(f"{option['key']} — {option['label']}", key=f"choice_{option['key']}",
+                                 width="stretch"):
+                    mission_action(mission["id"], "decision", t, json={"choice": option["key"]})
+
+    elif mission["step"] == "terminee":
+        st.success(t["mission_done"].format(score=mission.get("score"), best=mission.get("best_score")))
+        if st.button(t["replay"], key=f"replay_{mission['id']}"):
+            open_mission(mission["id"], "replay", t)
+
+    if st.button(t["back_to_game"], key="back_to_game"):
+        st.session_state.pop("mission", None)
+        st.rerun()
+
+
+def mission_cards(game: dict, t: dict) -> None:
+    """Les 3 missions de la partie, avec leur état, leur meilleur score et un bouton."""
+    columns = st.columns(3)
+    for column, mission in zip(columns, game["missions"]):
+        with column, st.container(border=True):
+            st.markdown(f"**{t['mission_kinds'].get(mission['kind'], mission['kind'])}**")
+            st.caption(mission["title"] or "—")
+            st.caption(t["mission_statuses"].get(mission["status"], mission["status"]))
+            if mission["best_score"] is not None:
+                st.metric(t["best"], f"{mission['best_score']}/100")
+            action = {"a_jouer": "play", "en_cours": "resume"}.get(mission["status"], "replay")
+            if st.button(t[action], key=f"{action}_{mission['id']}", width="stretch"):
+                open_mission(mission["id"], action, t)
+
+
+def page_game(t: dict, language: str) -> None:
+    st.header(t["game_title"])
+    st.caption(t["game_intro"])
+    if not st.session_state.get("cv", {}).get("analysis"):
+        st.info(t["game_need_cv"])
+        return
+
+    if "mission" in st.session_state:
+        section_mission(t)
+        return
+
+    candidate = st.session_state.candidate
+    response = call_api("GET", f"/candidates/{candidate['id']}/games", t)
+    if response is None or response.status_code != 200:
+        return
+    games = response.json()
+
+    with st.expander(t["new_game"], expanded=not games):
+        with st.form("new_game"):
+            job = st.text_input(t["game_job"], value=candidate["target_job"], max_chars=150)
+            if st.form_submit_button(t["create_game"], type="primary"):
+                created = call_api("POST", f"/candidates/{candidate['id']}/games", t,
+                                   json={"target_job": job.strip() or None})
+                if created is not None and created.status_code == 201:
+                    st.session_state.game_id = created.json()["id"]
+                    st.rerun()
+                elif created is not None:
+                    show_error(created)
+
+    if not games:
+        return
+    numbered = {game["id"]: (number, game) for number, game in enumerate(games, start=1)}
+    ids = list(reversed(list(numbered)))  # la plus récente d'abord
+    default = st.session_state.get("game_id")
+    selected = st.selectbox(
+        t["game_select"], ids, index=ids.index(default) if default in ids else 0,
+        format_func=lambda game_id: t["game_label"].format(
+            n=numbered[game_id][0], job=numbered[game_id][1]["target_job"],
+            done=numbered[game_id][1]["completed"],
+        ),
+    )
+    st.session_state.game_id = selected
+    mission_cards(numbered[selected][1], t)
+
+
 # --- Mise en page générale ---
 
 if "pending_language" in st.session_state:  # langue du profil, après connexion
@@ -589,10 +749,10 @@ else:
             st.session_state.candidate = response.json()
 
     style.sidebar_brand(st.session_state.candidate["name"], t["logged_as"])
-    page = st.sidebar.radio(
-        t["nav"], ["practice", "dashboard"],
-        format_func=lambda key: t["nav_practice"] if key == "practice" else t["nav_dashboard"],
-    )
+    if "pending_page" in st.session_state:  # bouton « Aller au jeu » (avant la création du menu)
+        st.session_state.page = st.session_state.pop("pending_page")
+    page_labels = {"practice": t["nav_practice"], "game": t["nav_game"], "dashboard": t["nav_dashboard"]}
+    page = st.sidebar.radio(t["nav"], list(page_labels), format_func=page_labels.get, key="page")
     if st.sidebar.button(t["logout"]):
         call_api("POST", "/auth/logout", t)
         reset_session()
@@ -600,5 +760,7 @@ else:
 
     if page == "practice":
         page_practice(t, language)
+    elif page == "game":
+        page_game(t, language)
     else:
         page_dashboard(t, language)
