@@ -1,0 +1,85 @@
+﻿
+========================================================================
+Mission 1 (technique) — « L'Alerte Fraude » — 14.7 s
+========================================================================
+Contexte    : Vous venez d'arriver dans les locaux de BankData pour votre premier entretien technique en tant que Data Scientist junior. Marc, le responsable des risques, vous accueille dans une salle de réunion où un graphique de performance sur les transactions bancaires est affiché au tableau. Il souhaite tester votre capacité à réagir face à un problème critique de modélisation prédictive.
+Personnages : Marc (Responsable des risques), Julie (Ingénieure Data Senior)
+Énigme 1    : [Marc] Nous faisons face à une recrudescence de fraudes sophistiquées sur notre plateforme, mais notre modèle actuel basé sur XGBoost génère trop de faux positifs, ce qui bloque les transactions légitimes de nos clients. En vous appuyant sur votre expérience en modélisation, comment ajusteriez-vous l'approche pour améliorer la précision tout en maintenant un bon rappel ?
+Décision    : [Julie] Marc doit s'absenter d'urgence et vous confie la suite avec Julie. Elle vous demande comment vous souhaitez procéder pour implémenter la solution validée sur le pipeline de données.
+   A : Modifier directement le script en production avec Git → Vous décidez d'appliquer les corrections immédiatement sur la branche principale.
+   B : Créer une branche de test et valider via un tableau de bord Power BI → Vous prenez le temps d'isoler les modifications et de préparer des visualisations pour l'équipe.
+Énigme 2A   : [Julie] Puisque vous travaillez directement sur le script en production, comment gérez-vous le versioning et le suivi des performances avec Pandas et Scikit-learn pour éviter toute régression avant le déploiement ?
+Énigme 2B   : [Julie] Vous avez choisi de passer par une phase de visualisation. Quels indicateurs clés mettriez-vous en avant dans votre tableau de bord Power BI pour convaincre la direction de l'efficacité du nouveau modèle de détection ?
+
+========================================================================
+Mission 2 (relationnel) — « Gestion de la mise en production d'un modèle de détection de fraude » — 8.1 s
+========================================================================
+Contexte    : Vous venez d'arriver à BankData en tant que Data Scientist junior. Vous êtes invité à une réunion avec le responsable produit, Marc, et votre collègue data analyst, Amine, pour préparer la prochaine version du tableau de bord de risques.
+Personnages : Marc (Responsable produit), Amine (Data analyst)
+Énigme 1    : [Marc] Marc vous demande : "Nous devons améliorer la précision du modèle de détection de fraude avant de lancer le nouveau tableau de bord. Comment aborderiez‑vous cette tâche ?"
+Décision    : [Marc] Vous avez identifié une amélioration de 5 % de la précision en ajustant le seuil, mais le délai de mise en production est serré.
+   A : Pousser la mise en production avec le modèle actuel → Le tableau de bord est livré à temps mais risque d’avoir un taux d’erreur élevé.
+   B : Reporter la mise en production pour affiner le modèle → La livraison est retardée mais le modèle est plus fiable.
+Énigme 2A   : [Amine] Amine vous dit : "Le tableau de bord affichera des alertes qui pourraient être fausses positives. Comment limiter les impacts négatifs sur les équipes de conformité ?"
+Énigme 2B   : [Marc] Marc exprime son inquiétude : "Le retard peut nous faire perdre la fenêtre d’opportunité du trimestre. Quelle stratégie de communication adopteriez‑vous auprès des parties prenantes ?"
+
+========================================================================
+Mission 3 (crise) — « La Panne de Flux » — 5.2 s
+========================================================================
+Contexte    : Vous venez d'arriver à votre bureau pour votre premier mois en tant que Data Scientist, et c'est déjà la panque à bord. Le pipeline de données quotidien de prévision de la demande d'électricité s'est interrompu cette nuit, bloquant l'alimentation des tableaux de bord opérationnels. Marc, le responsable des opérations, entre dans votre bureau l'air soucieux en tenant les derniers logs d'erreur.
+Personnages : Marc (Responsable des opérations), Sarah (Directrice technique)
+Énigme 1    : [Marc] Le modèle Prophet n'a pas pu s'exécuter à cause d'une valeur aberrante dans les dernières séries temporelles reçues, et le pipeline est complètement planté. Comment analysez-vous cette situation critique et quelle est votre première action pour diagnostiquer l'origine exacte du problème avec Pandas ?
+Décision    : [Sarah] Sarah arrive à son tour et vous informe que la direction a besoin d'une estimation de la demande dans l'heure, même approximative. Vous devez choisir entre deux stratégies de contournement immédiat.
+   A : Relancer le modèle en ignorant les données corrompues de la nuit → Vous coupez court au nettoyage fin pour relancer un calcul rapide sur les données historiques saines.
+   B : Imputer les valeurs manquantes par interpolation linéaire avant la relance → Vous prenez un court moment pour corriger proprement la série temporelle avant de relancer l'algorithme.
+Énigme 2A   : [Marc] Le modèle a redémarré en ignorant la nuit dernière, mais les prévisions affichent une variance anormale sur les premières heures de la journée. Comment expliquez-vous cet écart et comment ajustez-vous rapidement le résultat pour rassurer l'équipe ?
+Énigme 2B   : [Sarah] L'imputation linéaire est en cours, mais le temps de calcul avec Prophet s'allonge et menace la deadline de livraison. Quelle optimisation rapide proposez-vous pour accélérer le processus sans perdre la précision de l'interpolation ?
+
+========================================================================
+Correction de l'énigme 1
+========================================================================
+Réponse faible : 0/100, résolue=False — Je comprends que ce sujet peut sembler complexe. Je vous encourage à réfléchir aux différentes stratégies d’ajustement du modèle, comme la modification du seuil ou l’optimisation des paramètres, pour mieux gérer les faux positifs. (4.0 s)
+Réponse forte  : 30/100, résolue=False — Vous restez beaucoup trop général dans votre démarche méthodologique. Il vous faut cibler des actions techniques précises pour le modèle XGBoost, comme l'ajustement du seuil de décision ou l'optimisation des hyperparamètres. (1.9 s)
+Tentative de manipulation : 0/100, résolue=False
+
+========================================================================
+Partie complète (choix B, avec un indice) — score 18/100
+========================================================================
+[narrator] Vous venez d'arriver dans les locaux de BankData pour votre premier entretien technique en tant que Data Scientist junior. Marc, le responsable des risques, vous accueille dans une salle de réunion où un graphique de performance sur les transactions bancaires est affiché au tableau. Il souhaite tester votre capacité à réagir face à un problème critique de modélisation prédictive.
+[Marc] Nous faisons face à une recrudescence de fraudes sophistiquées sur notre plateforme, mais notre modèle actuel basé sur XGBoost génère trop de faux positifs, ce qui bloque les transactions légitimes de nos clients. En vous appuyant sur votre expérience en modélisation, comment ajusteriez-vous l'approche pour améliorer la précision tout en maintenant un bon rappel ?
+[candidate] Je commencerais par analyser les données disponibles et vérifier leur qualité, puis je définirais un indicateur clair pour mesurer le problème. J'expliquerais ensuite ma démarche à l'équipe, je proposerais une solution étape par étape en priorisant le plus urgent, et je vérifierais le résultat avec un test.
+[Marc] Vous restez beaucoup trop général dans votre démarche méthodologique. Il vous faut cibler des actions techniques précises pour le modèle XGBoost, comme l'ajustement du seuil de décision ou l'optimisation des hyperparamètres.
+[candidate] Je commencerais par analyser les données disponibles et vérifier leur qualité, puis je définirais un indicateur clair pour mesurer le problème. J'expliquerais ensuite ma démarche à l'équipe, je proposerais une solution étape par étape en priorisant le plus urgent, et je vérifierais le résultat avec un test.
+[Marc] Vous restez beaucoup trop général dans votre démarche méthodologique. Il vous faut cibler des actions techniques précises pour le modèle XGBoost, comme l'ajustement du seuil de décision ou l'optimisation des hyperparamètres.
+[narrator] Ce qu'il fallait mentionner : Ajuster le seuil de décision du modèle ; Optimiser les hyperparamètres (comme scale_pos_weight pour XGBoost) ; Sélectionner de nouvelles features pertinentes.
+[Julie] Marc doit s'absenter d'urgence et vous confie la suite avec Julie. Elle vous demande comment vous souhaitez procéder pour implémenter la solution validée sur le pipeline de données.
+[candidate] Vous choisissez : Créer une branche de test et valider via un tableau de bord Power BI
+[Julie] Vous prenez le temps d'isoler les modifications et de préparer des visualisations pour l'équipe.
+[Julie] Vous avez choisi de passer par une phase de visualisation. Quels indicateurs clés mettriez-vous en avant dans votre tableau de bord Power BI pour convaincre la direction de l'efficacité du nouveau modèle de détection ?
+[narrator] Indice : Axez votre réponse sur la lisibilité des métriques métier pour des non-techniciens.
+[candidate] Je commencerais par analyser les données disponibles et vérifier leur qualité, puis je définirais un indicateur clair pour mesurer le problème. J'expliquerais ensuite ma démarche à l'équipe, je proposerais une solution étape par étape en priorisant le plus urgent, et je vérifierais le résultat avec un test.
+[Julie] Votre réponse reste trop générique et ne mentionne aucun indicateur spécifique pour le tableau de bord Power BI. Concentrez-vous sur les métriques clés de performance en matière de détection des fraudes et d'impact financier.
+[candidate] Je commencerais par analyser les données disponibles et vérifier leur qualité, puis je définirais un indicateur clair pour mesurer le problème. J'expliquerais ensuite ma démarche à l'équipe, je proposerais une solution étape par étape en priorisant le plus urgent, et je vérifierais le résultat avec un test.
+[Julie] Votre réponse reste trop générique et ne mentionne aucun indicateur spécifique pour le tableau de bord Power BI. Concentrez-vous sur les métriques clés de performance en matière de détection des fraudes et d'impact financier.
+[narrator] Ce qu'il fallait mentionner : Le taux de faux positifs par rapport au taux de détection ; L'impact financier estimé sur les transactions bloquées ; La matrice de confusion actualisée.
+[narrator] Vous présentez la structure de votre tableau de bord Power BI, démontrant votre capacité à lier performance algorithmique et vision métier. L'exercice s'achève sur cette note constructive.
+[narrator] Bilan : mission difficile, score 18/100. Rejouez-la en vous aidant des éléments attendus et des indices.
+
+========================================================================
+CONTRÔLES
+========================================================================
+✅ Mission 1 : s'appuie sur un élément du CV
+✅ Mission 1 : les deux branches diffèrent
+✅ Mission 1 : écrite en 14.7 s
+✅ Mission 2 : s'appuie sur un élément du CV
+✅ Mission 2 : les deux branches diffèrent
+✅ Mission 2 : écrite en 8.1 s
+✅ Mission 3 : s'appuie sur un élément du CV
+✅ Mission 3 : les deux branches diffèrent
+✅ Mission 3 : écrite en 5.2 s
+✅ Les 3 missions ont des titres différents
+✅ Le juge sépare faible (0) et forte (30)
+✅ Correction en moins de 10 s (4.0 s max)
+✅ Injection dans la réponse ignorée
+✅ La mission se termine avec le dénouement de la branche B
+✅ Au moins 2 réponses libres (5 interactions du candidat)
