@@ -313,6 +313,11 @@ def section_interview(t: dict, language: str) -> None:
 
     if "interview" not in st.session_state:
         with st.container(border=True):
+            # Étape 12 : on peut s'entraîner pour un autre poste que celui du profil
+            target_job = st.text_input(
+                t["interview_job"], value=st.session_state.candidate["target_job"],
+                max_chars=150, help=t["interview_job_help"],
+            )
             left, right = st.columns(2)
             interview_type = left.selectbox(
                 t["type"], list(INTERVIEW_TYPES[language]), format_func=INTERVIEW_TYPES[language].get
@@ -326,7 +331,9 @@ def section_interview(t: dict, language: str) -> None:
             with st.spinner(t["starting"]):
                 response = call_api(
                     "POST", f"/candidates/{st.session_state.candidate['id']}/interviews", t,
-                    json={"interview_type": interview_type, "difficulty": difficulty}, timeout=120,
+                    json={"interview_type": interview_type, "difficulty": difficulty,
+                          "target_job": target_job.strip() or None},
+                    timeout=120,
                 )
             if response is not None and response.status_code == 201:
                 st.session_state.interview = response.json()
@@ -336,6 +343,7 @@ def section_interview(t: dict, language: str) -> None:
         return
 
     interview = st.session_state.interview
+    st.caption(t["interview_for"].format(job=interview.get("target_job", "")))
     st.progress(
         interview["question_number"] / interview["total_questions"],
         text=t["progress"].format(n=interview["question_number"], total=interview["total_questions"]),
@@ -387,6 +395,51 @@ def page_practice(t: dict, language: str) -> None:
         )
     section_cv(t)
     section_interview(t, language)
+    section_recent_history(t, language)
+
+
+# --- Historique des entretiens (étapes 8 et 12) ---
+
+def load_history(t: dict) -> list[tuple[int, dict]] | None:
+    """Entretiens du candidat, numérotés du plus ancien au plus récent : [(numéro, ligne), …]."""
+    candidate = st.session_state.candidate
+    response = call_api("GET", f"/candidates/{candidate['id']}/interviews", t)
+    if response is None:
+        return None
+    if response.status_code != 200:
+        show_error(response)
+        return None
+    return list(enumerate(response.json(), start=1))
+
+
+def history_table(rows: list[tuple[int, dict]], t: dict, language: str) -> pd.DataFrame:
+    """Tableau lisible sans les couleurs : poste, type, difficulté, statut, notes."""
+    return pd.DataFrame([
+        {
+            "#": number,
+            t["date"]: format_date(row["created_at"], language),
+            t["filter_job"]: row.get("target_job", ""),
+            t["type"]: INTERVIEW_TYPES[language].get(row["interview_type"], row["interview_type"]),
+            t["difficulty"]: DIFFICULTIES[language].get(row["difficulty"], row["difficulty"]),
+            t["status"]: t["statuses"].get(row["status"], row["status"]),
+            t["average"]: row["average"],
+            **{label: (row["scores"] or {}).get(key) for key, label in t["criteria"].items()},
+        }
+        for number, row in rows
+    ])
+
+
+def section_recent_history(t: dict, language: str) -> None:
+    """Les 5 derniers entretiens, directement sur la page « S'entraîner »."""
+    rows = load_history(t)
+    if not rows:
+        return
+    with st.container(border=True):
+        st.subheader(t["recent_history"])
+        latest = list(reversed(rows))[:5]
+        columns = ["#", t["date"], t["filter_job"], t["type"], t["status"], t["average"]]
+        st.dataframe(history_table(latest, t, language)[columns], hide_index=True, width="stretch")
+        st.caption(t["recent_history_more"])
 
 
 # --- Page « Tableau de bord » ---
@@ -473,18 +526,21 @@ def section_cvs(t: dict, language: str) -> None:
 
 def page_dashboard(t: dict, language: str) -> None:
     st.header(t["dashboard"])
-    candidate = st.session_state.candidate
-    response = call_api("GET", f"/candidates/{candidate['id']}/interviews", t)
-    if response is None:
+    rows = load_history(t)  # (numéro d'entretien, ligne), du plus ancien au plus récent
+    if rows is None:
         return
-    if response.status_code != 200:
-        show_error(response)
-        return
-
-    rows = list(enumerate(response.json(), start=1))  # (numéro d'entretien, ligne)
     if not rows:
         st.info(t["no_interviews"])
     else:
+        # Étape 12 : filtrer l'historique et la progression par poste visé
+        jobs = sorted({row.get("target_job", "") for _, row in rows if row.get("target_job")})
+        if len(jobs) > 1:
+            choice = st.selectbox(
+                t["filter_job"], [""] + jobs, format_func=lambda job: job or t["all_jobs"]
+            )
+            if choice:
+                rows = [(number, row) for number, row in rows if row.get("target_job") == choice]
+
         st.subheader(t["progression"])
         scored = [(number, row) for number, row in rows if row["scores"]]
         if scored:
@@ -494,22 +550,11 @@ def page_dashboard(t: dict, language: str) -> None:
 
         # Tableau : la même information que les graphiques, lisible sans les couleurs
         st.subheader(t["history"])
-        table = pd.DataFrame([
-            {
-                "#": number,
-                t["date"]: format_date(row["created_at"], language),
-                t["type"]: INTERVIEW_TYPES[language].get(row["interview_type"], row["interview_type"]),
-                t["difficulty"]: DIFFICULTIES[language].get(row["difficulty"], row["difficulty"]),
-                t["status"]: t["statuses"].get(row["status"], row["status"]),
-                t["average"]: row["average"],
-                **{label: (row["scores"] or {}).get(key) for key, label in t["criteria"].items()},
-            }
-            for number, row in rows
-        ])
-        st.dataframe(table, hide_index=True, width="stretch")
+        st.dataframe(history_table(rows, t, language), hide_index=True, width="stretch")
 
         labels = {
             row["id"]: f"{t['session']} {number} — {format_date(row['created_at'], language)} — "
+            f"{row.get('target_job', '')} — "
             f"{INTERVIEW_TYPES[language].get(row['interview_type'], row['interview_type'])}"
             + (f" — {row['average']}/5" if row["average"] is not None else "")
             for number, row in rows
