@@ -46,10 +46,18 @@ def test_quota_switches_to_fallback_without_waiting(keys: mock.Mock) -> None:
 
 
 def test_server_error_is_retried(keys: mock.Mock) -> None:
-    with mock.patch.object(llm.requests, "post", side_effect=[response(503), response(200)]) as post:
+    with mock.patch.object(llm.requests, "post", side_effect=[response(500), response(200)]) as post:
         assert ask_llm("Bonjour") == "Bonjour"
     assert urls(post) == ["gemini", "gemini"]
     keys.assert_called_once_with(2)
+
+
+def test_overloaded_switches_to_fallback_without_waiting(keys: mock.Mock) -> None:
+    """503 (service surchargé) : passage immédiat à Groq, comme pour un quota atteint."""
+    with mock.patch.object(llm.requests, "post", side_effect=[response(503), response(200, "Groq")]) as post:
+        assert ask_llm("Bonjour") == "Groq"
+    assert urls(post) == ["gemini", "groq"]
+    keys.assert_not_called()
 
 
 def test_both_providers_down() -> None:

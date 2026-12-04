@@ -11,9 +11,10 @@ load_dotenv()
 logger = logging.getLogger("interviewcoach.llm")
 
 # Pannes passagères du serveur : on réessaie le même fournisseur après une courte attente.
-# 429 (quota gratuit atteint) n'en fait pas partie : attendre ne sert à rien,
-# on passe tout de suite à l'autre fournisseur (réponse plus rapide pour le candidat).
-RETRY_CODES = {500, 502, 503}
+# 429 (quota gratuit atteint) et 503 (service surchargé) n'en font pas partie : attendre ne sert
+# à rien, on passe tout de suite à l'autre fournisseur. Mesuré en réel le 04/12/2026 : des 503 de
+# Gemini faisaient attendre 22,7 s l'écriture d'une mission avant de passer à Groq.
+RETRY_CODES = {500, 502}
 MAX_ATTEMPTS = 3
 
 
