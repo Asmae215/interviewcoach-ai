@@ -8,6 +8,7 @@ avec un CV fictif prêt.
 | Quand | Action |
 |---|---|
 | La veille | Créer un compte de démo (ex. `demo.yasmine`, poste « Data Scientist », niveau Junior, FR) et y faire **3 entretiens complets jusqu'à l'avis** (le 1ᵉʳ avec des réponses courtes, le 3ᵉ avec des réponses détaillées) : les graphiques montreront 3 points et une progression |
+| La veille | Sur le même compte, page **Jeu** : créer une partie et **jouer 1 ou 2 missions jusqu'au bout** (badges « Première mission », XP visible), puis **lancer une autre mission sans y répondre** : son scénario est écrit et l'ouverture sera instantanée pendant la démo |
 | La veille | Avoir sur le bureau `tests/fixtures/cv_data_scientist_fr.pdf` (CV fictif de « Yasmine Alaoui ») et `tests/fixtures/cv_scanne.pdf` |
 | 10 min avant | Ouvrir l'URL publique : si l'application dormait, elle se réveille (quelques dizaines de secondes) |
 | 10 min avant | Se connecter avec le compte de démo pour vérifier que tout répond |
@@ -23,10 +24,11 @@ URL : https://interviewcoach-ai-avf9wf9vpcrn53bvhfugam.streamlit.app/
 | 0:45 – 1:30 | F1 — Compte | Onglet « Créer un compte » avec un **nouvel** identifiant (ex. `demo2`). Montrer au passage qu'un identifiant `1` affiche « Identifiant : au moins 3 caractères ». |
 | 1:30 – 2:30 | F1 — CV | Déposer `cv_scanne.pdf` : message « le PDF est probablement scanné ». Puis déposer `cv_data_scientist_fr.pdf` : le texte extrait s'affiche et reste modifiable. |
 | 2:30 – 3:15 | F2 — Analyse | Montrer le texte d'information et la **case de consentement** (le bouton est grisé tant qu'elle n'est pas cochée). Cocher, analyser : compétences, expériences, formation, projets, points à renforcer. |
-| 3:15 – 6:30 | F4 — Entretien | Type **Technique**, difficulté **Débutant** (6 questions). Répondre avec les réponses ci-dessous. Faire remarquer : une question à la fois, la barre « Question n sur 6 », les questions qui citent le CV (BankData, XGBoost…), la **relance** après la réponse vague. |
-| 6:30 – 8:00 | F5 — Avis | L'avis s'affiche seul : mention pédagogique, 4 notes avec justifications, points forts, axes d'amélioration, réponse la plus faible et sa reformulation, avis global. |
-| 8:00 – 9:15 | F7 — Tableau de bord | Se connecter au **compte de démo préparé la veille** : graphiques de progression par critère (3 points), tableau, ouverture d'un rapport passé, suppression avec confirmation. |
-| 9:15 – 10:00 | Conclusion | Sécurité (consentement, CV traité comme donnée, mots de passe hashés, données isolées, suppression complète), tests (103 automatiques, 5 scénarios réels, temps sous 10 s), suites prévues (F3 Escape Room, F6 gamification). |
+| 3:15 – 5:45 | F4 — Entretien | Type **Technique**, difficulté **Débutant** (6 questions), poste visé laissé vide (poste du profil). Répondre avec les réponses ci-dessous. Faire remarquer : une question à la fois, la barre « Question n sur 6 », les questions qui citent le CV (BankData, XGBoost…), la **relance** après la réponse vague. |
+| 5:45 – 6:45 | F5 — Avis | L'avis s'affiche seul : mention pédagogique, 4 notes avec justifications, points forts, axes d'amélioration, réponse la plus faible et sa reformulation, avis global. |
+| 6:45 – 8:15 | F3 — Escape Room | Page **Jeu (Escape Room)** du compte de démo : partie déjà créée, ouvrir une mission (scénario déjà écrit, donc sans attente). Montrer le récit avec les personnages, une réponse libre corrigée par le personnage, l'**indice**, le **choix A/B**, puis le dénouement et le bilan. Dire que les scores calibrent l'entretien pour le même poste. |
+| 8:15 – 9:15 | F6 + F7 — Progression | Barre latérale : niveau et barre d'XP. **Tableau de bord** : historique avec le poste et le filtre par poste, graphiques par critère, ouverture d'un rapport passé, section « Ma progression » (badges gagnés et à débloquer). |
+| 9:15 – 10:00 | Conclusion | Sécurité (consentement, CV et réponses traités comme des données, mots de passe hashés, données isolées, suppression du compte), tests (155 automatiques, 5 entretiens réels, jeu réel 15/15, temps de correction sous 10 s), huit fonctionnalités du cahier des charges réalisées. |
 
 ## Réponses préparées pour l'entretien (CV de Yasmine Alaoui)
 

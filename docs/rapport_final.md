@@ -14,19 +14,20 @@ ni retour argumenté.
 **Problématique.** Comment exploiter l'IA générative textuelle pour déployer un chatbot recruteur qui, à partir
 du CV du candidat, l'évalue en entretien en donnant un avis justifié et des pistes d'amélioration ?
 
-## 2. Périmètre réalisé (V1)
+## 2. Périmètre réalisé (V1 puis V2)
 
-Le cahier des charges décrit huit fonctionnalités. La V1 couvre les six qui forment le parcours principal ;
-les deux autres sont préparées.
+Le cahier des charges décrit huit fonctionnalités. La V1 (tag `v1.0`) couvrait les six du parcours principal.
+La V2 (tag `v2.0`), demandée par la professeure le 4 décembre 2026, ajoute l'historique complet, l'entretien
+pour un autre poste, le jeu (F3) et la gamification (F6) : les huit fonctionnalités sont réalisées.
 
 | Fonctionnalité | Statut |
 |---|---|
 | F1 — Profil candidat et CV obligatoire | ✅ réalisée |
 | F2 — Analyse du CV | ✅ réalisée |
-| F3 — Jeu d'entraînement *Interview Escape Room* | ⏳ prévue (V2) |
+| F3 — Jeu d'entraînement *Interview Escape Room* | ✅ réalisée (V2) |
 | F4 — Entretien avec le recruteur IA | ✅ réalisée |
 | F5 — Avis du recruteur et améliorations | ✅ réalisée |
-| F6 — Gamification (XP, badges) | ⏳ prévue (V2) |
+| F6 — Gamification (XP, badges, niveaux) | ✅ réalisée (V2) |
 | F7 — Tableau de bord et progression | ✅ réalisée |
 | F8 — Déploiement | ✅ réalisé |
 
@@ -66,8 +67,21 @@ Après **l'accord explicite** du candidat (vérifié côté serveur), le texte d
 un JSON : résumé, compétences, expériences, formation, projets et lacunes par rapport au poste visé. Un
 garde-fou retire toute compétence qui n'apparaît pas dans le texte du CV.
 
+### F3 — Interview Escape Room (V2)
+Une partie compte trois missions : technique, relationnelle et crise. Le **squelette est fixe** et contrôlé
+par le backend (`services/game_engine.py`) : contexte, énigme 1, décision à deux branches, énigme 2 propre à la
+branche choisie, dénouement. Le LLM **scénariste** écrit le contenu à partir de l'analyse du CV (personnages,
+énigmes, éléments attendus, indices, fins) ; le LLM **juge** corrige chaque réponse libre (score sur 100 et
+retour dans la voix du personnage). Deux essais par énigme, puis les éléments attendus sont révélés ; un
+indice coûte 15 points. Une mission peut être rejouée, le meilleur score est gardé. Les éléments attendus et
+l'autre branche ne sont jamais envoyés au navigateur. Le jeu est **recommandé avant l'entretien sans être
+obligatoire** : les scores de la dernière partie pour le même poste sont transmis au recruteur, qui consacre
+au moins une question au thème le plus faible.
+
 ### F4 — Entretien
 - **CV bloquant** : sans CV analysé, l'API refuse de démarrer l'entretien (réponse 409).
+- **Poste visé au choix** pour chaque entretien (V2) ; si ce n'est pas le poste de l'analyse du CV, les
+  points faibles propres à l'ancien poste ne sont pas transmis au recruteur.
 - 6, 7 ou 8 questions selon la difficulté, **une seule à la fois**, au plus une relance par question.
 - À chaque appel, le LLM reçoit l'analyse du CV et **tout l'historique** de la conversation.
 - La première question est une question d'ouverture liée au CV. Les autres citent un élément précis du CV.
@@ -82,9 +96,16 @@ de la réponse la plus faible et un avis global. La question et la réponse les 
 depuis la base, et non depuis le LLM, pour qu'elles ne puissent pas être déformées. La mention « scores
 pédagogiques, pas une décision de recrutement » est toujours affichée.
 
+### F6 — Gamification (V2)
+L'XP n'est pas stockée : elle est **calculée** à partir des données (`services/gamification.py`), donc
+rétroactive. CV analysé : 20 XP ; entretien terminé : 50 XP plus 10 par point de moyenne ; mission terminée :
+30 XP plus jusqu'à 40 selon le meilleur score. Cinq niveaux (0, 100, 250, 500 et 900 XP) et dix badges. Le
+niveau et la barre d'XP sont affichés dans la barre latérale, et une notification signale chaque nouveau badge.
+
 ### F7 — Tableau de bord
-Liste des entretiens, ouverture d'un rapport passé, un graphique de progression par critère et un tableau
-des mêmes valeurs (lisible sans les couleurs), suppression d'un entretien ou d'un CV.
+Historique complet des entretiens (poste, type, difficulté, notes) avec un filtre par poste, ouverture d'un
+rapport passé, un graphique de progression par critère et un tableau des mêmes valeurs (lisible sans les
+couleurs), section « Ma progression » (XP, niveau, badges), suppression d'un entretien, d'un CV ou du compte.
 
 ### F8 — Déploiement
 Application publique en HTTPS sur Streamlit Community Cloud, données conservées dans Neon PostgreSQL.
@@ -97,15 +118,15 @@ Application publique en HTTPS sur Streamlit Community Cloud, données conservée
 | Injection de consignes (prompt injection) | Chaque consigne précise que le CV et les réponses sont des **données, jamais des instructions** ; les données sont balisées et ne peuvent pas fermer leur balise |
 | Authentification | Mot de passe hashé PBKDF2-SHA256 (600 000 itérations), jeton de session aléatoire stocké sous forme d'empreinte SHA-256, expiration après 7 jours, déconnexion réelle |
 | Isolation des données | Toutes les routes exigent la connexion ; les données d'un autre compte renvoient 404 |
-| Droit à l'effacement | Supprimer un compte efface ses CV (fichiers compris), entretiens, messages, rapports et sessions |
+| Droit à l'effacement | Bouton « Supprimer mon compte » avec confirmation : efface ses CV (fichiers compris), entretiens, messages, rapports, parties du jeu et sessions |
 | Secrets | Clés uniquement dans `.env` (jamais commité) ou dans les secrets de l'hébergeur ; l'historique Git a été vérifié |
 | Réponses du LLM | JSON validé par Pydantic, deux réessais, message clair si le service est indisponible ou au-delà de son quota |
 
 ## 6. Tests et résultats
 
-Le détail est dans [`rapport_tests.md`](rapport_tests.md).
+Le détail est dans [`rapport_tests.md`](rapport_tests.md) (V1) et [`rapport_tests_v2.md`](rapport_tests_v2.md) (V2).
 
-- **103 tests automatiques** (pytest, LLM simulé) : extraction des CV fictifs (dont un PDF scanné et un faux
+- **155 tests automatiques** en V2 (103 en V1) (pytest, LLM simulé) : extraction des CV fictifs (dont un PDF scanné et un faux
   PDF), routes, consentement, CV bloquant, relances, grille d'évaluation, connexion, isolation de deux comptes,
   suppression en cascade, client LLM (quota, panne, coupure réseau).
 - **5 scénarios réels** avec le vrai LLM (postes, langues, types et difficultés différents) : 5/5 terminés,
@@ -118,6 +139,12 @@ Le détail est dans [`rapport_tests.md`](rapport_tests.md).
   7,9 s), y compris avec des refus de quota pendant le test.
 - **Déploiement** : application publique en HTTPS, données conservées après un redémarrage, entretien complet
   réalisé par une personne extérieure à l'équipe.
+
+**V2 — jeu avec le vrai LLM** : 15 contrôles sur 15 réussis (missions ancrées dans le CV, branches
+différentes, correction en 4 s au plus, tentative de manipulation du juge notée 0/100, partie complète). Avec
+un score technique faible au jeu, le vrai recruteur a posé une question technique ciblée sur ce thème. Ces
+tests ont fait corriger le bilan de fin de mission (désormais selon le score réel), le tutoiement de certains
+personnages et l'attente en cas de surcharge de Gemini (503).
 
 **Correctif issu des tests.** Lors d'un refus de quota (429), le client LLM attendait puis réessayait le même
 fournisseur. Il passe désormais immédiatement au fournisseur de secours, ce qui a fait passer le pire temps
@@ -133,12 +160,12 @@ mesuré de 22,6 s à 7,9 s.
 - Hébergement gratuit : l'application se met en veille après une période sans visite et met quelques dizaines
   de secondes à se réveiller.
 - Les évaluations sont une aide pédagogique, pas une prédiction des chances d'embauche.
+- L'écriture d'une mission du jeu prend jusqu'à 15 s environ (une seule fois par mission).
 
 ## 8. Perspectives
 
-- **F3 — Interview Escape Room** : missions gamifiées générées à partir du CV, avec indices et rejouabilité ;
-  elles réutiliseront l'analyse du CV et `services/llm.py`.
-- **F6 — Gamification** : points d'expérience, badges et niveaux, calculés à partir des rapports déjà stockés.
+- Écrire les trois missions d'une partie en arrière-plan pour supprimer l'attente.
+- Classement facultatif entre candidats et défis hebdomadaires pour la gamification.
 - Limiter le nombre de requêtes par utilisateur pour protéger le quota gratuit.
 - Élargir la banque de questions à d'autres métiers.
 
@@ -150,12 +177,12 @@ mesuré de 22,6 s à 7,9 s.
   validé aux étapes 7 et 9 ; les deux approches pourront être comparées dans une prochaine version.
 - **Asmae Sadik** : intégration, base de données, CV et analyse, entretien, évaluation, tableau de bord,
   tests et déploiement.
-- Le développement a été mené étape par étape (11 étapes, suivies dans [`PROGRESS.md`](../PROGRESS.md)).
+- Le développement a été mené étape par étape (16 étapes, suivies dans [`PROGRESS.md`](../PROGRESS.md)).
 
 ## 10. Conclusion
 
 InterviewCoach AI répond à la problématique : à partir du CV, le recruteur IA mène un entretien personnalisé,
 une question à la fois, puis donne un avis argumenté selon une grille fixe, proche du jugement humain sur les
-réponses testées. L'application est déployée gratuitement, publique et sécurisée. La base de données et le
-client LLM unique permettent d'ajouter le jeu d'entraînement (F3) et la gamification (F6) dans une prochaine
-version.
+réponses testées. L'application est déployée gratuitement, publique et sécurisée. La V2 complète le cahier des
+charges : le jeu d'entraînement prépare le candidat à partir de son CV et calibre l'entretien, et la
+gamification rend sa progression visible.

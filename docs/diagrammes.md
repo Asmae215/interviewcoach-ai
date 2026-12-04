@@ -1,7 +1,7 @@
 # Diagrammes — InterviewCoach AI
 
-Les quatre diagrammes demandés par le guide (étape 11). Ils sont écrits en Mermaid : GitHub les affiche
-directement sous forme de schémas.
+Les diagrammes demandés par le guide (étape 11), mis à jour pour la V2 (étape 16 : jeu F3, gamification F6,
+poste visé par entretien). Ils sont écrits en Mermaid : GitHub les affiche directement sous forme de schémas.
 
 ## 1. Cas d'utilisation
 
@@ -10,14 +10,15 @@ flowchart LR
     candidat(["👤 Candidat"])
     llm(["🤖 LLM gratuit<br/>Gemini / Groq"])
 
-    subgraph app["InterviewCoach AI (V1)"]
+    subgraph app["InterviewCoach AI (V2)"]
         uc1["Créer un compte / se connecter"]
         uc2["Renseigner son profil<br/>(poste visé, niveau, langue)"]
         uc3["Déposer son CV PDF<br/>et corriger le texte extrait"]
         uc4["Donner son accord puis<br/>faire analyser son CV"]
-        uc5["Passer un entretien<br/>(type, difficulté, 6 à 8 questions)"]
+        uc9["Jouer à l'Interview Escape Room<br/>(3 missions, indices, rejouer)"]
+        uc5["Passer un entretien pour un poste<br/>(type, difficulté, 6 à 8 questions)"]
         uc6["Recevoir l'avis du recruteur<br/>et des améliorations"]
-        uc7["Consulter son tableau de bord<br/>et sa progression"]
+        uc7["Consulter son historique,<br/>sa progression, XP et badges"]
         uc8["Supprimer un entretien, un CV<br/>ou tout son compte"]
     end
 
@@ -25,14 +26,18 @@ flowchart LR
     candidat --- uc2
     candidat --- uc3
     candidat --- uc4
+    candidat --- uc9
     candidat --- uc5
     candidat --- uc6
     candidat --- uc7
     candidat --- uc8
     uc4 -. analyse .- llm
+    uc9 -. "missions et correction" .- llm
     uc5 -. questions .- llm
     uc6 -. évaluation .- llm
+    uc9 -. "prérequis : CV analysé" .-> uc4
     uc5 -. "prérequis : CV analysé" .-> uc4
+    uc9 -. "recommandé avant, calibre" .-> uc5
 ```
 
 ## 2. Architecture
@@ -45,8 +50,8 @@ flowchart TB
         direction TB
         ui["Interface Streamlit<br/>frontend/app.py"]
         subgraph api["API FastAPI — 127.0.0.1:8000, non exposée"]
-            routes["routers/<br/>auth · candidates · cv · interview · reports · dashboard"]
-            services["services/<br/>cv_parser · cv_analyzer · interviewer · evaluator · security"]
+            routes["routers/<br/>auth · candidates · cv · interview · reports · dashboard · game"]
+            services["services/<br/>cv_parser · cv_analyzer · interviewer · evaluator<br/>game_engine · gamification · security"]
             llm["services/llm.py<br/>point d'appel unique au LLM"]
             banque["Banque de questions de Lina<br/>backend/ai/question_selector.py"]
             prompts["prompts/*.txt<br/>consignes FR / EN"]
@@ -109,15 +114,58 @@ sequenceDiagram
     API-->>UI: Avis + « scores pédagogiques, pas une décision de recrutement »
 ```
 
-## 4. Modèle de la base de données
+## 4. Séquence d'une mission du jeu (Interview Escape Room)
+
+Le squelette est fixe et contrôlé par le backend (`services/game_engine.py`) ; le LLM écrit seulement le
+contenu et corrige les réponses libres.
+
+```mermaid
+sequenceDiagram
+    actor C as Candidat
+    participant UI as Interface Streamlit
+    participant API as API FastAPI
+    participant DB as Base de données
+    participant LLM as LLM (Gemini / Groq)
+
+    C->>UI: Crée une partie (poste visé)
+    UI->>API: POST /candidates/{id}/games
+    API->>DB: CV analysé ? puis partie + 3 missions (technique, relationnelle, crise)
+    C->>UI: Jouer la mission 1
+    UI->>API: POST /missions/{id}/start
+    API->>LLM: Scénariste : CV + poste + thème imposé
+    LLM-->>API: Scénario JSON (contexte, personnages, énigmes, décision, 2 branches, 2 fins)
+    API->>DB: Scénario + progression (énigme 1)
+    API-->>UI: Contexte + énigme 1 (sans les réponses attendues)
+
+    loop Énigme 1 (2 essais au plus, indice possible)
+        C->>UI: Réponse libre
+        UI->>API: POST /missions/{id}/answer
+        API->>LLM: Juge : énigme + éléments attendus + réponse balisée
+        LLM-->>API: résolue ?, score sur 100, retour du personnage
+    end
+    API-->>UI: Décision : option A ou B
+    C->>UI: Choisit B
+    UI->>API: POST /missions/{id}/decision
+    API-->>UI: Conséquence + énigme 2 de la branche B
+    C->>UI: Réponse libre à l'énigme 2B
+    UI->>API: POST /missions/{id}/answer
+    API->>LLM: Juge
+    API->>DB: Fin de la branche B + bilan selon le score réel + meilleur score
+    API-->>UI: Dénouement, bilan, score
+    Note over API,DB: Le meilleur score calibre ensuite l'entretien<br/>pour le même poste, et rapporte de l'XP (F6)
+```
+
+## 5. Modèle de la base de données
 
 ```mermaid
 erDiagram
     CANDIDATES ||--o{ CVS : "dépose"
     CANDIDATES ||--o{ INTERVIEWS : "passe"
     CANDIDATES ||--o{ SESSIONS : "se connecte"
+    CANDIDATES ||--o{ GAMES : "joue"
     INTERVIEWS ||--o{ MESSAGES : "contient"
     INTERVIEWS ||--o| REPORTS : "reçoit"
+    GAMES ||--|{ MISSIONS : "contient 3"
 
     CANDIDATES {
         int id PK
@@ -140,6 +188,7 @@ erDiagram
     INTERVIEWS {
         int id PK
         int candidate_id FK
+        string target_job "poste visé pour cet entretien"
         string interview_type "rh | technique | comportemental | mixte"
         string difficulty "debutant | intermediaire | avance"
         string language
@@ -170,6 +219,29 @@ erDiagram
         datetime created_at
         datetime expires_at "7 jours"
     }
+    GAMES {
+        int id PK
+        int candidate_id FK
+        string target_job "poste visé pour la partie"
+        string language
+        text cv_analysis "copie de l'analyse du CV"
+        datetime created_at
+    }
+    MISSIONS {
+        int id PK
+        int game_id FK
+        int position "1, 2 ou 3"
+        string kind "technique | relationnel | crise"
+        string title
+        text script "scénario JSON écrit par le LLM"
+        text state "progression JSON : étape, branche, essais, indices"
+        string status "a_jouer | en_cours | terminee"
+        int best_score "sur 100"
+        int plays "parties jouées"
+        datetime created_at
+    }
 ```
 
-Supprimer un candidat supprime en cascade ses CV (fichiers compris), entretiens, messages, rapports et sessions.
+Supprimer un candidat supprime en cascade ses CV (fichiers compris), entretiens, messages, rapports, parties,
+missions et sessions. L'XP, les niveaux et les badges (F6) ne sont pas stockés : ils sont **calculés** à partir
+de ces tables (`services/gamification.py`).

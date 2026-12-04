@@ -9,19 +9,20 @@ Projet du cours d'IA générative textuelle — EMSI, 5ᵉ année IASD.
 
 > Les scores sont pédagogiques : ils servent à s'entraîner et ne constituent pas une décision de recrutement.
 
-## Fonctionnalités (V1)
+## Fonctionnalités (V2)
+
+Les huit fonctionnalités du cahier des charges sont réalisées.
 
 | | Fonctionnalité | Ce que fait l'application |
 |---|---|---|
 | F1 | Profil + CV | Compte avec mot de passe hashé ; dépôt d'un CV **PDF obligatoire** (5 Mo max, nom UUID) ; PDF scanné, vide ou illisible détecté avec un message clair ; texte extrait corrigeable |
 | F2 | Analyse du CV | Avec l'**accord** du candidat : compétences, expériences, formation, projets et lacunes par rapport au poste, en JSON validé ; compétences absentes du CV retirées |
-| F4 | Entretien | Type (RH, technique, comportemental, mixte) et difficulté (6, 7 ou 8 questions) ; **une question à la fois** ; relances selon les réponses ; questions qui citent le CV ; banque de questions pour les postes informatiques |
+| F3 | Interview Escape Room | Jeu **recommandé avant l'entretien, sans être obligatoire** : 3 missions (technique, relationnelle, crise) écrites par l'IA à partir du CV, avec personnages, 2 énigmes en réponse libre, une **décision à 2 branches** qui change la suite, indices, essais, rejouer ; les résultats **calibrent l'entretien** |
+| F4 | Entretien | Type (RH, technique, comportemental, mixte) et difficulté (6, 7 ou 8 questions) ; **une question à la fois** ; relances selon les réponses ; questions qui citent le CV ; **poste visé au choix à chaque entretien** ; banque de questions pour les postes informatiques |
 | F5 | Avis du recruteur | Grille fixe notée de 1 à 5 avec justification : pertinence, clarté, argumentation, connaissances techniques ; points forts, axes d'amélioration, reformulation de la réponse la plus faible, avis global |
-| F7 | Tableau de bord | Historique des entretiens, rapports passés, graphique de progression par critère, suppression d'un entretien ou d'un CV ; chaque candidat ne voit que ses données |
+| F6 | Gamification | **XP** (CV, entretiens, missions), **5 niveaux**, **10 badges**, notification à chaque nouveau badge ; calculés à partir des activités, donc rétroactifs |
+| F7 | Tableau de bord | Historique complet (poste, type, difficulté, notes) avec **filtre par poste**, rapports passés, graphiques de progression par critère, badges, suppression d'un entretien, d'un CV ou **de tout le compte** ; chaque candidat ne voit que ses données |
 | F8 | Déploiement | Streamlit Community Cloud + PostgreSQL Neon, en HTTPS et à coût zéro ; Dockerfile fourni |
-
-Le jeu d'entraînement *Interview Escape Room* (F3) et la gamification (F6) sont prévus pour une version suivante :
-la base de données, `services/llm.py` et l'analyse du CV sont conçus pour les accueillir.
 
 ## Architecture
 
@@ -34,27 +35,29 @@ Navigateur ──HTTPS──▶ Streamlit (frontend/app.py) ──HTTP local + j
                                             services/llm.py ──▶ Gemini (principal) / Groq (secours)
 ```
 
-Les diagrammes (cas d'utilisation, architecture, séquence d'un entretien, base de données) sont dans
-[`docs/diagrammes.md`](docs/diagrammes.md).
+Les diagrammes (cas d'utilisation, architecture, séquence d'un entretien, séquence d'une mission du jeu,
+base de données) sont dans [`docs/diagrammes.md`](docs/diagrammes.md).
 
 ```
 interviewcoach-ai/
 ├── backend/
 │   ├── main.py              # application FastAPI + création des tables
 │   ├── database.py          # SQLite en local, PostgreSQL si DATABASE_URL
-│   ├── models.py            # candidates, cvs, interviews, messages, reports, sessions
+│   ├── models.py            # candidates, cvs, interviews, messages, reports, sessions, games, missions
 │   ├── schemas.py           # modèles Pydantic (entrées, sorties, JSON du LLM)
-│   ├── routers/             # auth, candidates, cv, interview, reports, dashboard
+│   ├── routers/             # auth, candidates, cv, interview, reports, dashboard, game
 │   ├── services/
 │   │   ├── llm.py           # appel au modèle — un seul endroit, Gemini ou Groq
 │   │   ├── llm_utils.py     # JSON + validation Pydantic + 2 réessais
 │   │   ├── cv_parser.py     # extraction du texte du PDF
 │   │   ├── cv_analyzer.py   # analyse du CV (F2)
-│   │   ├── interviewer.py   # recruteur IA (F4)
+│   │   ├── interviewer.py   # recruteur IA (F4), calibré par le jeu
 │   │   ├── evaluator.py     # avis et améliorations (F5)
+│   │   ├── game_engine.py   # Interview Escape Room (F3) : squelette fixe, scénariste et juge IA
+│   │   ├── gamification.py  # XP, niveaux, badges (F6)
 │   │   └── security.py      # mots de passe hashés, jetons de session
 │   └── ai/                  # banque de questions et recruteur initial (Lina)
-├── frontend/                # interface Streamlit (app.py, texts.py, errors.py)
+├── frontend/                # interface Streamlit (app.py, style.py, texts.py, errors.py)
 ├── prompts/                 # consignes du LLM en FR et EN (.txt)
 ├── tests/                   # tests pytest, CV fictifs, scénarios réels
 ├── docs/                    # cahier des charges, guide, diagrammes, rapports
@@ -118,11 +121,13 @@ Les clés ne sont jamais dans le dépôt : `.env` en local, secrets de l'héberg
 ## Tests
 
 ```powershell
-pytest                              # 103 tests automatiques, LLM simulé, aucun appel réseau
-python -m tests.manual_scenarios    # 5 scénarios réels avec le LLM -> docs/rapport_tests.md
+pytest                              # 155 tests automatiques, LLM simulé, aucun appel réseau
+python -m tests.manual_scenarios    # 5 entretiens réels avec le LLM -> docs/rapport_tests.md
+python -m tests.manual_game         # jeu réel : 3 missions + partie complète (15 contrôles)
 ```
 
-Résultats détaillés : [`docs/rapport_tests.md`](docs/rapport_tests.md).
+Résultats détaillés : [`docs/rapport_tests.md`](docs/rapport_tests.md) (V1) et
+[`docs/rapport_tests_v2.md`](docs/rapport_tests_v2.md) (jeu, gamification, historique).
 Autres scripts avec le vrai LLM : `tests/manual_cv_analysis.py`, `tests/manual_interview.py`,
 `tests/manual_evaluation.py`.
 
@@ -139,7 +144,17 @@ Autres scripts avec le vrai LLM : `tests/manual_cv_analysis.py`, `tests/manual_i
    GROQ_API_KEY = "..."
    DATABASE_URL = "postgresql://...?sslmode=require"
    ```
-4. **Deploy**. Chaque `git push` sur la branche met l'application à jour.
+4. **Deploy**. Chaque `git push` sur la branche met l'interface à jour. Quand le **backend** change
+   (dossier `backend/`, `requirements.txt`), faire **Manage app → ⋮ → Reboot app** : l'API intégrée ne
+   recharge son code qu'au redémarrage. Les nouvelles tables et colonnes sont créées automatiquement.
+
+## Dépannage
+
+| Symptôme | Cause et solution |
+|---|---|
+| « Received no response from server » ou page « Zzzz » | L'application gratuite s'est mise en veille : cliquer sur le bouton de réveil et attendre environ 1 minute. |
+| « Internal Server Error » sur toutes les actions | Une dépendance indirecte a changé lors d'une réinstallation (cas réel : `opentelemetry-api` 1.46.0 incompatible avec FastAPI 0.164). Elle est désormais figée dans `requirements.txt` ; lire le journal (**Manage app**) pour en repérer une autre. |
+| `CERTIFICATE_VERIFY_FAILED` en local | Un antivirus qui inspecte le HTTPS (Avast, par exemple) utilise son propre certificat racine. Créer un fichier qui concatène `certifi.where()` et ce certificat, puis le désigner avec `$env:REQUESTS_CA_BUNDLE` — sans jamais désactiver la vérification. |
 
 ## Sécurité et confidentialité
 
@@ -148,13 +163,15 @@ Autres scripts avec le vrai LLM : `tests/manual_cv_analysis.py`, `tests/manual_i
   (règle écrite dans chaque consigne, balises protégées contre l'injection).
 - Mots de passe hashés (PBKDF2-SHA256), jetons de session stockés sous forme d'empreinte, données isolées par
   candidat (les données d'un autre compte renvoient 404).
-- Supprimer son compte efface ses CV (fichiers compris), entretiens, rapports et sessions.
+- Bouton **« Supprimer mon compte »** (avec confirmation) : efface ses CV (fichiers compris), entretiens,
+  rapports, parties du jeu et sessions.
+- Dans le jeu, les réponses attendues et le contenu de l'autre branche ne sont **jamais envoyés au navigateur**.
 
 ## Documents
 
 - [Cahier des charges](docs/cahier_des_charges.pdf) et [guide de projet](docs/guide_projet.pdf)
 - [Diagrammes](docs/diagrammes.md)
-- [Rapport de tests](docs/rapport_tests.md)
+- [Rapport de tests V1](docs/rapport_tests.md) et [rapport de tests V2](docs/rapport_tests_v2.md)
 - [Rapport final](docs/rapport_final.md)
 - [Scénario de démonstration](docs/scenario_demo.md)
 - [Suivi des étapes](PROGRESS.md)
