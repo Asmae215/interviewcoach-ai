@@ -14,7 +14,9 @@ THE SKELETON IS FIXED (you only fill in the content):
    each with its immediate consequence on the story.
 5. "puzzle_2_a": the second puzzle if the candidate picks option A; "puzzle_2_b": if they pick option B.
    Both puzzles must be DIFFERENT and follow logically from the choice.
-6. "ending_a" and "ending_b": the end of the mission depending on the branch, 2 to 3 sentences.
+6. "ending_a" and "ending_b": the end of the mission depending on the branch, 2 to 3 sentences. They tell
+   the consequence of the CHOICE on the story, WITHOUT judging the quality of the candidate's answers
+   (no praise, no blame): the game adds its own result based on the actual score.
 
 FOR EACH PUZZLE:
 - "character": the first name of one of the characters.

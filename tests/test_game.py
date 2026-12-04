@@ -188,8 +188,9 @@ def test_decision_changes_the_story(
     after = client.post(f"/missions/{mission['id']}/decision", json={"choice": choice}).json()
     assert after["step"] == "enigme_2" and second in after["prompt"]["text"]
     done = answer(client, mission["id"]).json()
-    assert done["step"] == "terminee" and ending in done["log"][-1]["text"]
+    assert done["step"] == "terminee" and ending in done["log"][-2]["text"]
     assert done["score"] == 85 and done["best_score"] == 85 and done["status"] == "terminee"
+    assert "mission réussie, score 85/100" in done["log"][-1]["text"]  # bilan selon le score réel
 
 
 def test_hint_costs_points(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -364,6 +365,23 @@ def test_unknown_character_is_replaced() -> None:
     raw["puzzle_1"]["character"] = "Inconnu"
     fixed = game_engine.fix_characters(MissionScript.model_validate(raw))
     assert fixed.puzzle_1.character == "Nadia"
+
+
+@pytest.mark.parametrize("scores,expected", [
+    ((90, 80), "mission réussie"), ((50, 50), "en partie réussie"), ((10, 20), "mission difficile"),
+])
+def test_result_matches_real_score(scores: tuple[int, int], expected: str) -> None:
+    """Le bilan dépend du score : une fin écrite à l'avance ne peut pas féliciter un échec."""
+    raw = script()
+    mission = MissionScript.model_validate(raw)
+    state = game_engine.new_state(mission)
+    for step, value in enumerate(scores):
+        verdict_obj = JudgeResult(solved=True, score=value, feedback="Retour du personnage.")
+        state = game_engine.apply_answer(mission, state, "r", verdict_obj, "fr")
+        if step == 0:
+            state = game_engine.apply_decision(mission, state, "A", "fr")
+    assert expected in state["log"][-1]["text"]
+    assert raw["ending_a"] in state["log"][-2]["text"]
 
 
 def test_compute_score_never_negative() -> None:

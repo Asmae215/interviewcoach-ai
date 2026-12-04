@@ -44,13 +44,26 @@ MESSAGES = {
         "reveal": "Ce qu'il fallait mentionner : {points}.",
         "hint": "Indice : {hint}",
         "choice": "Vous choisissez : {label}",
+        "result_high": "Bilan : mission réussie, score {score}/100. Bravo !",
+        "result_mid": "Bilan : mission en partie réussie, score {score}/100. Relisez les éléments attendus "
+                      "et rejouez pour progresser.",
+        "result_low": "Bilan : mission difficile, score {score}/100. Rejouez-la en vous aidant des éléments "
+                      "attendus et des indices.",
     },
     "en": {
         "reveal": "What you needed to mention: {points}.",
         "hint": "Hint: {hint}",
         "choice": "You choose: {label}",
+        "result_high": "Result: mission accomplished, score {score}/100. Well done!",
+        "result_mid": "Result: mission partly accomplished, score {score}/100. Review the expected elements "
+                      "and replay to improve.",
+        "result_low": "Result: a tough mission, score {score}/100. Replay it using the expected elements "
+                      "and the hints.",
     },
 }
+
+RESULT_HIGH = 70  # score à partir duquel la mission est « réussie »
+RESULT_MID = 40   # en dessous : mission « difficile »
 
 NARRATOR = "narrator"  # locuteurs particuliers du journal ; les autres sont des personnages
 CANDIDATE = "candidate"
@@ -216,6 +229,12 @@ def apply_answer(
         ending = script.ending_a if new["branch"] == "A" else script.ending_b
         new["log"].append({"speaker": NARRATOR, "text": ending})
         new["score"] = compute_score(new)
+        # Le dénouement raconte la suite du choix ; le bilan, lui, dépend du score réel
+        key_result = (
+            "result_high" if new["score"] >= RESULT_HIGH
+            else "result_mid" if new["score"] >= RESULT_MID else "result_low"
+        )
+        new["log"].append({"speaker": NARRATOR, "text": text(language, key_result, score=str(new["score"]))})
     return new
 
 

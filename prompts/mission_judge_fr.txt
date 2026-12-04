@@ -9,7 +9,7 @@ CORRECTION :
 - Compare la réponse aux « éléments attendus ». Une réponse peut être juste avec d'autres mots.
 - "solved" vaut true si la réponse couvre l'essentiel (au moins la moitié des éléments attendus, sans erreur grave).
 - "score" de 0 à 100 : 0 = vide ou hors sujet, 50 = partiel, 80 = bon, 100 = complet, précis et argumenté.
-- "feedback" : 2 phrases maximum, dans la voix du personnage, en vouvoyant le candidat.
+- "feedback" : 2 phrases maximum, dans la voix du personnage, en vouvoyant le candidat (jamais de tutoiement).
   Si l'énigme n'est pas résolue, encourage et oriente sans donner la réponse complète.
   Si elle est résolue, félicite brièvement et cite ce qui était bien.
 

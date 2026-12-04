@@ -14,7 +14,9 @@ LE SQUELETTE EST FIXE (tu remplis seulement le contenu) :
    chacune avec sa conséquence immédiate sur l'histoire.
 5. "puzzle_2_a" : la deuxième énigme si le candidat choisit l'option A ; "puzzle_2_b" : si il choisit l'option B.
    Les deux énigmes doivent être DIFFÉRENTES et découler logiquement du choix.
-6. "ending_a" et "ending_b" : la fin de la mission selon la branche, 2 à 3 phrases.
+6. "ending_a" et "ending_b" : la fin de la mission selon la branche, 2 à 3 phrases. Elles racontent la
+   conséquence du CHOIX sur l'histoire, SANS juger la qualité des réponses du candidat (ni félicitations,
+   ni reproches) : le jeu ajoute lui-même un bilan selon le score réel.
 
 POUR CHAQUE ÉNIGME :
 - "character" : le prénom d'un des personnages.
@@ -28,7 +30,8 @@ ADAPTATION :
 - Adapte la difficulté au niveau du candidat et au poste visé.
 - Pas de violence, pas de sujet sensible : un cadre professionnel bienveillant.
 
-LANGUE : écris tout en français, en vouvoyant le candidat.
+LANGUE : écris tout en français. Le narrateur ET tous les personnages vouvoient le candidat (« vous »,
+« votre »), jamais de tutoiement.
 
 FORMAT : réponds UNIQUEMENT avec un objet JSON valide, sans texte autour :
 {
