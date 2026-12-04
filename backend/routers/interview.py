@@ -65,11 +65,32 @@ def generate_question(
         raise interview_error(502, "generation_failed", language) from err
 
 
+def interview_job(interview: Interview) -> str:
+    """Poste de l'entretien ; les entretiens d'avant l'étape 12 l'ont seulement dans leur état."""
+    if interview.target_job:
+        return interview.target_job
+    state = json.loads(interview.state or "{}")
+    return state.get("target_job") or interview.candidate.target_job
+
+
+def analysis_for_job(analysis: dict, target_job: str) -> dict:
+    """Les « points à renforcer » de l'analyse sont propres au poste pour lequel elle a été faite.
+
+    Pour un entretien sur un autre poste, on les retire : le recruteur garde les compétences,
+    expériences, formations et projets, qui restent vrais quel que soit le poste.
+    """
+    analysed_for = (analysis.get("target_job") or "").strip().casefold()
+    if analysed_for and analysed_for != target_job.strip().casefold():
+        return {**analysis, "weaknesses": []}
+    return analysis
+
+
 def to_out(interview: Interview) -> InterviewOut:
     state = json.loads(interview.state or "{}")
     return InterviewOut(
         id=interview.id,
         candidate_id=interview.candidate_id,
+        target_job=interview_job(interview),
         interview_type=interview.interview_type,
         difficulty=interview.difficulty,
         language=interview.language,
@@ -96,14 +117,18 @@ def start_interview(
     if analysis is None:
         raise interview_error(409, "cv_required", language)
 
+    # Poste choisi pour cet entretien, sinon celui du profil
+    target_job = data.target_job or candidate.target_job
     state = interviewer.build_state(
-        data.interview_type, data.difficulty, candidate.target_job, candidate.level, analysis
+        data.interview_type, data.difficulty, target_job, candidate.level,
+        analysis_for_job(analysis, target_job),
     )
     # La première question est générée avant d'enregistrer : en cas d'erreur, rien n'est créé
     question, state = generate_question(state, [], data.interview_type, data.difficulty, language)
 
     interview = Interview(
         candidate_id=candidate.id,
+        target_job=target_job,
         interview_type=data.interview_type,
         difficulty=data.difficulty,
         language=language,

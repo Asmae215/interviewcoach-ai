@@ -1,5 +1,7 @@
 """Routes du CV : dépôt du PDF, lecture, correction, analyse, suppression (étapes 4, 5 et 8)."""
 
+import json
+
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
@@ -124,7 +126,10 @@ def analyze_cv(
     except cv_analyzer.CVAnalysisError as err:
         raise cv_error(502, "analysis_failed", language) from err
 
-    cv.analysis = analysis.model_dump_json()
+    # On garde le poste pour lequel l'analyse a été faite : ses « points à renforcer » en dépendent
+    cv.analysis = json.dumps(
+        {**analysis.model_dump(), "target_job": candidate.target_job}, ensure_ascii=False
+    )
     db.commit()
     db.refresh(cv)
     return cv

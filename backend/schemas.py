@@ -119,6 +119,8 @@ Difficulty = Literal["debutant", "intermediaire", "avance"]
 class InterviewCreate(BaseModel):
     interview_type: InterviewType
     difficulty: Difficulty
+    # Poste visé pour cet entretien ; absent ou vide = celui du profil (étape 12)
+    target_job: Annotated[str, StringConstraints(strip_whitespace=True, max_length=150)] | None = None
 
 
 class AnswerIn(BaseModel):
@@ -136,6 +138,7 @@ class MessageOut(BaseModel):
 class InterviewOut(BaseModel):
     id: int
     candidate_id: int
+    target_job: str
     interview_type: str
     difficulty: str
     language: str
@@ -201,6 +204,7 @@ class InterviewSummary(BaseModel):
     """Une ligne du tableau de bord : un entretien et ses notes (si l'avis existe)."""
 
     id: int
+    target_job: str
     interview_type: str
     difficulty: str
     language: str

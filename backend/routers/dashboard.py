@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends
 from backend.models import Candidate, Interview
 from backend.routers.auth import get_current_candidate
 from backend.routers.candidates import get_own_candidate
+from backend.routers.interview import interview_job
 from backend.schemas import InterviewSummary
 from backend.services.evaluator import CRITERIA
 
@@ -22,6 +23,7 @@ def summarize(interview: Interview) -> InterviewSummary:
         average = round(sum(scores[c] for c in CRITERIA) / len(CRITERIA), 1)
     return InterviewSummary(
         id=interview.id,
+        target_job=interview_job(interview),
         interview_type=interview.interview_type,
         difficulty=interview.difficulty,
         language=interview.language,

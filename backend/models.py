@@ -66,6 +66,8 @@ class Interview(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     candidate_id: Mapped[int] = mapped_column(ForeignKey("candidates.id"))
+    # Poste visé pour CET entretien (étape 12) : on peut s'entraîner pour plusieurs postes
+    target_job: Mapped[str | None] = mapped_column(String(150), default=None)
     interview_type: Mapped[str] = mapped_column(String(30))
     difficulty: Mapped[str] = mapped_column(String(30))
     language: Mapped[str] = mapped_column(String(2), default="fr")
