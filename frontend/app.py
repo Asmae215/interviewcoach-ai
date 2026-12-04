@@ -758,6 +758,18 @@ else:
         reset_session()
         st.rerun()
 
+    # Droit à l'effacement : tout le compte et ses données, après confirmation
+    with st.sidebar.expander(t["delete_account"]):
+        st.caption(t["delete_account_info"])
+        confirm = st.checkbox(t["delete_account_confirm"], key="confirm_delete_account")
+        if st.button(t["delete_account"], disabled=not confirm, key="delete_account"):
+            response = call_api("DELETE", f"/candidates/{st.session_state.candidate['id']}", t)
+            if response is not None and response.status_code == 204:
+                reset_session()
+                st.rerun()
+            elif response is not None:
+                show_error(response)
+
     if page == "practice":
         page_practice(t, language)
     elif page == "game":
