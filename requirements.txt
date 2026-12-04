@@ -13,3 +13,6 @@ requests==2.34.2
 pydantic==2.14.3
 pytest==9.2.0
 httpx==0.29.0
+# Dépendance indirecte (via Streamlit), figée : la 1.46.0 change get_logger() et fait planter
+# la télémétrie de FastAPI 0.164 (« Internal Server Error » constaté en production le 04/12/2026)
+opentelemetry-api==1.45.2
