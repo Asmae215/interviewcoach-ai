@@ -8,8 +8,9 @@ from backend.models import Candidate, Interview
 from backend.routers.auth import get_current_candidate
 from backend.routers.candidates import get_own_candidate
 from backend.routers.interview import interview_job
-from backend.schemas import InterviewSummary
+from backend.schemas import InterviewSummary, ProgressOut
 from backend.services.evaluator import CRITERIA
+from backend.services.gamification import compute_progress
 
 router = APIRouter(tags=["dashboard"])
 
@@ -34,6 +35,12 @@ def summarize(interview: Interview) -> InterviewSummary:
         scores=scores,
         average=average,
     )
+
+
+@router.get("/candidates/{candidate_id}/progress", response_model=ProgressOut)
+def read_progress(candidate_id: int, current: Candidate = Depends(get_current_candidate)):
+    """XP, niveau et badges (F6), calculés à partir des données du candidat."""
+    return compute_progress(get_own_candidate(candidate_id, current))
 
 
 @router.get("/candidates/{candidate_id}/interviews", response_model=list[InterviewSummary])

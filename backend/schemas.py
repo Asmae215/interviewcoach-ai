@@ -299,6 +299,27 @@ class GameOut(BaseModel):
     average_score: float | None  # moyenne des meilleurs scores (sur 100)
 
 
+# --- Gamification (F6, étape 15) ---
+
+class LevelOut(BaseModel):
+    number: int  # 1 à 5
+    min_xp: int  # XP au début de ce niveau
+    next_xp: int | None  # XP pour le niveau suivant (None au niveau maximum)
+
+
+class BadgeOut(BaseModel):
+    id: str
+    earned: bool
+
+
+class ProgressOut(BaseModel):
+    xp: int
+    xp_details: dict[str, int]  # cv, interviews, missions
+    level: LevelOut
+    badges: list[BadgeOut]
+    badges_earned: int
+
+
 # --- Tableau de bord (étape 8) ---
 
 class InterviewSummary(BaseModel):
