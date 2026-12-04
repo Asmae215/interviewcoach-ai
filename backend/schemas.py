@@ -198,6 +198,107 @@ class ReportOut(BaseModel):
     created_at: datetime
 
 
+# --- Interview Escape Room (F3, étape 13) ---
+
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+LongText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=900)]
+
+
+class GameCharacter(BaseModel):
+    name: ShortText
+    role: ShortText
+
+
+class Puzzle(BaseModel):
+    """Énigme professionnelle : posée par un personnage, réponse libre du candidat."""
+
+    character: ShortText
+    prompt: LongText
+    expected_points: list[ShortText] = Field(min_length=2, max_length=4)  # jamais montré avant la fin
+    hint: LongText
+
+
+class DecisionOption(BaseModel):
+    label: ShortText
+    consequence: LongText
+
+
+class Decision(BaseModel):
+    character: ShortText
+    situation: LongText
+    option_a: DecisionOption
+    option_b: DecisionOption
+
+
+class MissionScript(BaseModel):
+    """Format JSON attendu du LLM pour une mission ; le squelette est fixe."""
+
+    title: ShortText
+    context: LongText
+    characters: list[GameCharacter] = Field(min_length=2, max_length=3)
+    puzzle_1: Puzzle
+    decision: Decision
+    puzzle_2_a: Puzzle  # énigme si le candidat choisit l'option A
+    puzzle_2_b: Puzzle  # énigme si le candidat choisit l'option B
+    ending_a: LongText
+    ending_b: LongText
+
+
+class JudgeResult(BaseModel):
+    """Verdict du LLM sur une réponse libre à une énigme."""
+
+    solved: bool
+    score: int = Field(ge=0, le=100)
+    feedback: LongText
+
+
+class GameCreate(BaseModel):
+    target_job: Annotated[str, StringConstraints(strip_whitespace=True, max_length=150)] | None = None
+
+
+class DecisionIn(BaseModel):
+    choice: Literal["A", "B"]
+
+
+class GameLogLine(BaseModel):
+    speaker: str  # nom d'un personnage, « narrateur » ou « candidat »
+    text: str
+
+
+class MissionSummary(BaseModel):
+    id: int
+    position: int
+    kind: str
+    title: str | None
+    status: str
+    best_score: int | None
+    plays: int
+
+
+class MissionOut(MissionSummary):
+    """Vue du joueur : jamais les points attendus ni le contenu de l'autre branche."""
+
+    game_id: int
+    step: str  # a_demarrer | enigme_1 | decision | enigme_2 | terminee
+    context: str | None = None
+    characters: list[GameCharacter] = []
+    prompt: dict | None = None  # énigme en cours ou décision à prendre
+    log: list[GameLogLine] = []
+    hint_available: bool = False
+    attempts_left: int = 0
+    score: int | None = None  # score de la partie en cours, une fois terminée
+
+
+class GameOut(BaseModel):
+    id: int
+    target_job: str
+    language: str
+    created_at: datetime
+    missions: list[MissionSummary]
+    completed: int  # missions terminées au moins une fois
+    average_score: float | None  # moyenne des meilleurs scores (sur 100)
+
+
 # --- Tableau de bord (étape 8) ---
 
 class InterviewSummary(BaseModel):
