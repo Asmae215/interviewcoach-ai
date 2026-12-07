@@ -402,7 +402,6 @@ def page_practice(t: dict, language: str) -> None:
                 st.session_state.pending_page = "game"
                 st.rerun()
     section_interview(t, language)
-    section_recent_history(t, language)
 
 
 # --- Historique des entretiens (étapes 8 et 12) ---
@@ -434,19 +433,6 @@ def history_table(rows: list[tuple[int, dict]], t: dict, language: str) -> pd.Da
         }
         for number, row in rows
     ])
-
-
-def section_recent_history(t: dict, language: str) -> None:
-    """Les 5 derniers entretiens, directement sur la page « S'entraîner »."""
-    rows = load_history(t)
-    if not rows:
-        return
-    with st.container(border=True):
-        st.subheader(t["recent_history"])
-        latest = list(reversed(rows))[:5]
-        columns = ["#", t["date"], t["filter_job"], t["type"], t["status"], t["average"]]
-        st.dataframe(history_table(latest, t, language)[columns], hide_index=True, width="stretch")
-        st.caption(t["recent_history_more"])
 
 
 # --- Gamification : XP, niveau, badges (étape 15) ---
